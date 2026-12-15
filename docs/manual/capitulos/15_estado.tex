@@ -1,0 +1,115 @@
+\chapter{Estado del proyecto y lo que falta}\label{cap:estado}
+
+\section{Qué está hecho y qué no (1/12/2026)}
+
+\begin{longtable}{@{}p{3.6cm} p{2.0cm} p{9.5cm}@{}}
+\toprule
+\textbf{Parte} & \textbf{Estado} & \textbf{Detalle} \\
+\midrule
+\endhead
+Recolector (una parada) & \ok\ robot & Desde la app (capítulo~\ref{cap:demo}): se ubica con el lidar, escanea 8~s,
+  cosecha todos los que ve reubicándose y vuelve al origen. El 1/12, completo con la entrada desde abajo. \\
+Rodear el árbol (4 paradas) & \ok\ robot & En arco cada 90°, con zona segura y lidar en cada parada: \textbf{3 de 3}
+  el 1/12 sin cortes del brazo (2 al 2.º intento). Falta repetirlo con la entrada desde abajo. \\
+Brazo reimpreso & \ok\ robot & Biela nueva (30/11): franja, modelo de la punta (17~mm) y ajuste fino de 11 puntos
+  rehechos. J1 hasta 111° (el mástil), plegado J3 63°, entrada desde abajo. \\
+App Arturito y puente & \ok\ robot & App 0.15.9 en el Poco X6 Pro (horizontal, pantalla siempre encendida); puente con
+  arranque automático (\cod{arturito.service}). Suite del puente: 157 pruebas OK. \\
+Firmware de la base & \ok\ robot & En la S3: \cod{base\_ros\_20261121\_sin\_r}. El enlace USB se cae a veces (agente
+  o sesión): se relanza \cod{agente\_base.sh}. \\
+Firmware del brazo & \ok\ robot & La WROOM usa el de pruebas 20 en micro-ROS (\cod{firmware\_ros\_homing\_j1\_8.bin}:
+  homing de J1 con cero a 8~°/s). \archivo{firmware/brazo} quedó atrás: \textbf{no flashearlo}. \\
+Buzzer (H8) & \ok\ robot & MH-FMD en el GPIO~27 de la Pi; seta, bumpers, HC-SR04, enlace, homing y batería. Faltan
+  la luz y la habilitación física del brazo. \\
+\cod{mision} y simulación & \ok\ sim & Banderín y hilera en Gazebo; no está integrada con el puente ni con el brazo
+  real (la demo es la cosecha en el primer árbol). \\
+Visión & \ok\ robot & Detector v4 ($\sim$3 imágenes/s), cámaras sincronizadas (desfase 0,03~ms), 0,40--1,15~m.
+  \textbf{Sin probar al sol}. Una hoja delante del limón gana la profundidad. \\
+Seguridad & \ok\ robot & Seta, bumpers, HC-SR04 del frente, vuelco y batería baja cortan la base; el puente corta la
+  misión con datos viejos o banderas críticas, y el brazo si J1 aprieta su final de carrera fuera del homing. \\
+GPS & \ok\ afuera & UP501 en la Pi; $\sigma \approx 21$~m. Solo para la rúbrica. \\
+\bottomrule
+\end{longtable}
+
+\section{Uso de la CPU de la Pi}
+
+Medido el 25/11 con la visión prendida y el robot quieto (\archivo{\textasciitilde/scripts/grabar\_cpu.sh}, una
+muestra cada 2~s): \textbf{36~\% de media y 83~\% de pico} sobre los 4 núcleos, 47--58~°C y sin throttling. Por
+proceso (100~\% = un núcleo): YOLO 43~\%, puente 30~\%, disparidad 27~\%, rectificación 13~\%, cámaras 9~\%, agentes
+micro-ROS 5~\%, localizador 5~\%. El planificador del brazo corre en un proceso aparte (un núcleo, 2--3,5~s por plan).
+
+\section{Valores marcados MEDIR}
+
+\begin{longtable}{@{}p{4.8cm} p{4.2cm} p{6.5cm}@{}}
+\toprule
+\textbf{Valor} & \textbf{Dónde} & \textbf{Cómo} \\
+\midrule
+\endhead
+J2/J3: $K$, $\tau$, zona muerta, PI & \cod{CFG\_ART} & pasos 0--3 de \archivo{pruebas-esp32/10} \\
+\cod{HOME\_Q}, \cod{POSE\_CERO} & \archivo{brazo\_config.h} & medidos en el firmware 20; pasarlos a \archivo{firmware/brazo} \\
+\cod{largo\_herramienta} & \cod{brazo\_ik} y \cod{mision} & muñeca → centro del agarre \\
+\cod{hilera\_arboles.json} & \cod{mision} & cinta, con la hilera afuera \\
+\cod{banderin.json} & \archivo{27-aruco-arbol} & cinta, con el banderín en el aula \\
+Parada real por watchdog & — & cinta, a 0,25~m/s \\
+Peso del robot y autonomía real & — & balanza; pinza amperométrica \\
+\bottomrule
+\end{longtable}
+
+Ya medidos desde la versión 1.0: cuentas por vuelta y odometría de las ruedas (13/11), signos de motores y encoders,
+modelo y PI de las ruedas, pulsos de los servos, balancín de 60~mm, TF cámara → brazo (12/11) y zona útil de la
+cámara real ($f = 672{,}1$~px, $u_\text{mín} = 280$~px).
+
+\section{Plan hasta la demo (4/12/2026)}
+
+\begin{center}
+\begin{tabular}{@{}lp{6.2cm}p{6.2cm}@{}}
+\toprule
+\textbf{Día} & \textbf{Robot} & \textbf{Software} \\
+\midrule
+Mar 1/12 & Rodear árbol completo con la entrada desde abajo & Commit, push y Pi al día (hecho); buzzer en el arranque \\
+Mié 2/12 & \textbf{Visión al sol, afuera} (el riesgo más grande); preparar el árbol; sujetar el USB de la S3; revisar
+  la correa de J1 & Avisar a Mathias de los cambios en \archivo{collection\_mission.py} \\
+Jue 3/12 & Todo cargado; ensayo completo dos veces; video de respaldo & Guía de la demo al día \\
+Vie 4/12 & Demo & — \\
+\bottomrule
+\end{tabular}
+\end{center}
+
+\begin{nota}[Riesgos]
+La visión al sol (NoIR, nunca probada afuera), la alimentación del brazo (power bank descargado), el enlace USB de la
+S3, la correa de J1 y las ramas que frenan la pinza. Plan~B: \cod{punta.py} por serie.
+\end{nota}
+
+\begin{pendiente}[Después de la demo]
+\begin{itemize}[leftmargin=*]
+  \item Ajuste fino que dependa de la distancia (+0,55~cm adelante por cm) y volver a ensanchar alcance y zona.
+  \item Antes del 2.º intento, reubicarse exacto a 61~cm (hoy reintenta sin mover la base).
+  \item Homing de J1 sin cero más rápido (el 1.º después de prender sigue a 1,5~°/s, a pulsos).
+  \item Saltear planes con algún punto a menos de 3--4° de un límite; que una falla en una parada no corte la tarea.
+  \item El puente pidiendo \cod{mision} y \cod{fin} al buzzer; luz; integrar la FSM de \cod{mision} con el puente.
+\end{itemize}
+\end{pendiente}
+
+\section{Mantener la Pi al día}
+
+La Pi tiene una copia del repo por \cod{rsync} (sin \cod{.git}) en \archivo{\textasciitilde/recolector\_de\_frutas}. El
+comando \cod{/pi-sync} de Claude Code hace: \cod{rsync} del repo, \cod{colcon build} de los paquetes que cambiaron y, si
+cambió el firmware, compilar y flashear los ESP32 desde la Pi. \textbf{El brazo no se flashea} desde
+\archivo{firmware/brazo} hasta pasarle lo del firmware 20 (sus binarios están en \archivo{\textasciitilde/firmware/}).
+Los scripts de la demo están en \archivo{\textasciitilde/scripts/<carpeta>/tools/} (copias de \cod{pruebas-esp32}).
+
+\begin{center}
+\begin{tabular}{@{}ll@{}}
+\toprule
+\textbf{En la Pi} & \textbf{Qué hay} \\
+\midrule
+\archivo{\textasciitilde/recolector\_de\_frutas} & copia del repo \\
+\archivo{\textasciitilde/vision\_estereo} & repo de visión (clon de git) \\
+\archivo{\textasciitilde/microros\_ws} & agente micro-ROS \\
+\archivo{\textasciitilde/firmware/<base|brazo>} & binarios para flashear \\
+\archivo{\textasciitilde/venvs/esptool} & esptool \\
+\archivo{\textasciitilde/scripts}, \archivo{\textasciitilde/logs} & scripts y registros \\
+\archivo{\textasciitilde/ros/}, \archivo{\textasciitilde/venvs/} & workspaces y entornos de Python \\
+\bottomrule
+\end{tabular}
+\end{center}

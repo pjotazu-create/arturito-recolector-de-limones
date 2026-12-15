@@ -1,0 +1,451 @@
+<!doctype html>
+<html lang="es">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Continuidad de tracción</title>
+<style>
+:root {
+  --fondo: #f6f5f1; --carta: #ffffff; --texto: #1d1d1b; --suave: #5f5e58; --borde: #dcdad2;
+  --acento: #2f6f4f; --peligro: #a8321e; --peligro-fondo: #fbeae6; --aviso: #8a5a00; --aviso-fondo: #fdf3dc;
+  --codigo: #efede6; --hecho: #9a988f;
+}
+@media (prefers-color-scheme: dark) {
+  :root:not([data-theme="light"]) {
+    --fondo: #171716; --carta: #222220; --texto: #ecebe6; --suave: #a7a59c; --borde: #3a3935;
+    --acento: #6fc39a; --peligro: #ff8a73; --peligro-fondo: #3a1f19; --aviso: #f0c060; --aviso-fondo: #352a12;
+    --codigo: #2e2d2a; --hecho: #6f6d66;
+  }
+}
+:root[data-theme="dark"] {
+  --fondo: #171716; --carta: #222220; --texto: #ecebe6; --suave: #a7a59c; --borde: #3a3935;
+  --acento: #6fc39a; --peligro: #ff8a73; --peligro-fondo: #3a1f19; --aviso: #f0c060; --aviso-fondo: #352a12;
+  --codigo: #2e2d2a; --hecho: #6f6d66;
+}
+* { box-sizing: border-box; }
+body { margin: 0; background: var(--fondo); color: var(--texto);
+  font: 16px/1.5 system-ui, -apple-system, "Segoe UI", Roboto, sans-serif; }
+main { max-width: 860px; margin: 0 auto; padding: 24px 16px 64px; }
+h1 { font-size: 1.6rem; margin: 0 0 4px; }
+.sub { color: var(--suave); margin: 0 0 16px; }
+.barra { position: sticky; top: 0; z-index: 2; background: var(--fondo); padding: 10px 0; border-bottom: 1px solid var(--borde);
+  display: flex; gap: 12px; align-items: center; flex-wrap: wrap; }
+.progreso { flex: 1; min-width: 160px; height: 8px; background: var(--borde); border-radius: 4px; overflow: hidden; }
+.progreso div { height: 100%; width: 0; background: var(--acento); transition: width .2s; }
+#cuenta { font-variant-numeric: tabular-nums; color: var(--suave); }
+button { font: inherit; background: var(--carta); color: var(--texto); border: 1px solid var(--borde); border-radius: 6px;
+  padding: 4px 10px; cursor: pointer; }
+section { background: var(--carta); border: 1px solid var(--borde); border-radius: 10px; padding: 16px; margin-top: 18px; }
+section h2 { font-size: 1.15rem; margin: 0 0 4px; }
+section > p { margin: 4px 0 10px; color: var(--suave); }
+ul { list-style: none; margin: 0; padding: 0; }
+li { border-top: 1px solid var(--borde); }
+li:first-child { border-top: 0; }
+label { display: flex; gap: 10px; padding: 9px 2px; cursor: pointer; align-items: flex-start; }
+input[type=checkbox] { width: 20px; height: 20px; margin: 2px 0 0; flex: none; accent-color: var(--acento); }
+label:has(input:checked) .t { color: var(--hecho); text-decoration: line-through; }
+.t small { display: block; color: var(--suave); }
+label:has(input:checked) .t small { color: var(--hecho); }
+code { background: var(--codigo); padding: 0 4px; border-radius: 4px; font-size: .92em; }
+.alerta { border-left: 4px solid var(--peligro); background: var(--peligro-fondo); padding: 10px 12px; border-radius: 6px; margin: 10px 0; }
+.nota { border-left: 4px solid var(--aviso); background: var(--aviso-fondo); padding: 10px 12px; border-radius: 6px; margin: 10px 0; }
+.cadena { font-family: ui-monospace, Menlo, Consolas, monospace; font-size: .9rem; background: var(--codigo);
+  padding: 10px 12px; border-radius: 6px; overflow-x: auto; white-space: pre; }
+table { width: 100%; border-collapse: collapse; font-size: .95rem; margin: 6px 0 10px; }
+th, td { text-align: left; padding: 6px 8px; border-bottom: 1px solid var(--borde); vertical-align: top; }
+th { color: var(--suave); font-weight: 600; }
+.tabla { overflow-x: auto; }
+.fuera { color: var(--suave); }
+.esp { margin-left: auto; flex: none; align-self: center; font-size: .82rem; font-weight: 700; padding: 1px 9px;
+  border-radius: 999px; white-space: nowrap; }
+.esp.si { background: #dff3e7; color: #1d6b40; } .esp.no { background: #fbe3de; color: #9b2c19; } .esp.ohm { background: #fdf0d2; color: #7a5200; }
+@media (prefers-color-scheme: dark) { :root:not([data-theme="light"]) .esp.si { background: #1d3a2a; color: #7fdcaa; }
+  :root:not([data-theme="light"]) .esp.no { background: #3d211b; color: #ff9a85; } :root:not([data-theme="light"]) .esp.ohm { background: #3a2e12; color: #f2c46a; } }
+:root[data-theme="dark"] .esp.si { background: #1d3a2a; color: #7fdcaa; } :root[data-theme="dark"] .esp.no { background: #3d211b; color: #ff9a85; }
+:root[data-theme="dark"] .esp.ohm { background: #3a2e12; color: #f2c46a; }
+.nota .esp { margin: 0 2px; }
+label:has(input:checked) .esp { opacity: .5; }
+/* Diagramas */
+:root { --c12: #d23a2a; --cgnd: #2b2b2b; --c5: #e08a00; --csig: #2f6fd0; --cen: #8a4fc0; --camar: #c99a00;
+  --cblanco: #9a9a9a; --cazul: #2f6fd0; --cverde: #2e9a4e; --linea: #8d8b83; --cajad: #efede6; --caja-roja: #fbeae6; }
+@media (prefers-color-scheme: dark) {
+  :root:not([data-theme="light"]) { --c12: #ff6a55; --cgnd: #d6d6d0; --c5: #ffab3d; --csig: #6ea3ff; --cen: #c08cf0;
+    --camar: #f2c94c; --cblanco: #e8e8e8; --cazul: #6ea3ff; --cverde: #5fd08a; --linea: #77756e; --cajad: #2e2d2a; --caja-roja: #3a1f19; }
+}
+:root[data-theme="dark"] { --c12: #ff6a55; --cgnd: #d6d6d0; --c5: #ffab3d; --csig: #6ea3ff; --cen: #c08cf0;
+  --camar: #f2c94c; --cblanco: #e8e8e8; --cazul: #6ea3ff; --cverde: #5fd08a; --linea: #77756e; --cajad: #2e2d2a; --caja-roja: #3a1f19; }
+.fig { overflow-x: auto; margin: 8px 0 14px; border: 1px solid var(--borde); border-radius: 8px; background: var(--fondo); }
+.fig svg { display: block; width: 100%; min-width: 640px; height: auto; }
+.d text { font: 13px system-ui, -apple-system, "Segoe UI", Roboto, sans-serif; fill: var(--texto); }
+.d .n { font-weight: 700; }
+.d .ch { font-size: 11px; fill: var(--suave); }
+.d .rojo { fill: var(--c12); font-weight: 700; }
+.d .caja { fill: var(--cajad); stroke: var(--linea); stroke-width: 1.5; }
+.d .cajar { fill: var(--caja-roja); stroke: var(--c12); stroke-width: 1.5; }
+.d .w { fill: none; stroke-width: 3.5; stroke-linecap: round; stroke-linejoin: round; }
+.d .w12 { stroke: var(--c12); } .d .wg { stroke: var(--cgnd); } .d .w5 { stroke: var(--c5); }
+.d .ws { stroke: var(--csig); stroke-width: 2.5; } .d .wen { stroke: var(--cen); stroke-width: 2.5; }
+.d .wam { stroke: var(--camar); } .d .wbl { stroke: var(--cblanco); } .d .waz { stroke: var(--cazul); } .d .wve { stroke: var(--cverde); }
+.d .r { fill: none; stroke: var(--texto); stroke-width: 2; stroke-linejoin: round; }
+.d .p { fill: var(--texto); }
+.d .flecha { fill: none; stroke: var(--suave); stroke-width: 1.5; stroke-dasharray: 4 3; }
+.leyenda { display: flex; flex-wrap: wrap; gap: 6px 16px; font-size: .88rem; color: var(--suave); margin: 4px 0 2px; }
+.leyenda span::before { content: ""; display: inline-block; width: 18px; height: 4px; border-radius: 2px; margin-right: 6px;
+  vertical-align: middle; background: var(--c); }
+.paso { display: inline-grid; place-items: center; width: 28px; height: 28px; border-radius: 50%; background: var(--acento);
+  color: var(--carta); font-weight: 700; font-size: .95rem; margin-right: 8px; vertical-align: 2px; }
+.t { flex: 1 1 auto; min-width: 0; overflow-wrap: anywhere; }
+.desliza { display: none; font-size: .85rem; color: var(--suave); margin: 6px 0 -4px; }
+@media (max-width: 680px) {
+  main { padding: 16px 12px 48px; }
+  h1 { font-size: 1.3rem; }
+  section { padding: 12px; }
+  .fig svg { min-width: 720px; }
+  .desliza { display: block; }
+  table { font-size: .88rem; }
+  th, td { padding: 6px 5px; }
+  .esp { font-size: .78rem; padding: 1px 7px; }
+}
+@media print { .barra button { display: none; } section { break-inside: avoid; } body { background: #fff; } }
+</style>
+</head>
+<body>
+<main>
+<h1>Continuidad de tracción · Arturito R2D2</h1>
+<p class="sub">Solo continuidad, sin energizar. Parte de abajo: potencia, ESP32-S3, 2 IBT-2, 2 motores 42GM-895H con sus encoders y la seta.
+Pines de <code>firmware/base/include/pins.h</code>; potencia de <code>docs/CONEXIONES.md</code> v0.7 (19/10).</p>
+
+<div class="barra">
+  <div class="progreso"><div id="barra"></div></div>
+  <span id="cuenta">0 / 0</span>
+  <button id="borrar" type="button">Desmarcar todo</button>
+</div>
+
+<section>
+  <h2>El sistema completo de un vistazo</h2>
+  <div class="leyenda">
+    <span style="--c:var(--c12)">+12 V (potencia)</span><span style="--c:var(--cgnd)">GND</span>
+    <span style="--c:var(--c5)">5 V (USB)</span><span style="--c:var(--csig)">PWM</span>
+    <span style="--c:var(--cen)">EN</span><span style="--c:var(--camar)">encoders</span>
+  </div>
+  <p class="desliza">Deslizá el dibujo hacia el costado →</p>
+  <div class="fig"><svg class="d" viewBox="0 0 820 348" role="img" aria-label="Esquema general: LiPo a los IBT-2 y a los motores, ESP32-S3 por USB">
+    <!-- cadena de potencia -->
+    <rect class="cajar" x="16" y="20" width="96" height="56" rx="8"/><text x="64" y="44" text-anchor="middle" class="n">LiPo 3S</text><text x="64" y="62" text-anchor="middle" class="ch">11,1 V · sin BMS</text>
+    <rect class="caja" x="140" y="20" width="96" height="56" rx="8"/><text x="188" y="44" text-anchor="middle" class="n">Fusible</text><text x="188" y="62" text-anchor="middle" class="ch">20 A</text>
+    <rect class="cajar" x="264" y="20" width="96" height="56" rx="8"/><text x="312" y="44" text-anchor="middle" class="n">Seta A</text><text x="312" y="62" text-anchor="middle" class="ch">emergencia</text>
+    <rect class="caja" x="388" y="20" width="96" height="56" rx="8"/><text x="436" y="44" text-anchor="middle" class="n">Selector</text><text x="436" y="62" text-anchor="middle" class="ch">ON / OFF</text>
+    <rect class="caja" x="512" y="20" width="110" height="56" rx="8"/><text x="567" y="44" text-anchor="middle" class="n">Bornera</text><text x="567" y="62" text-anchor="middle" class="ch">+12 V · GND</text>
+    <path class="w w12" d="M112 40 H140 M236 40 H264 M360 40 H388 M484 40 H512"/>
+    <path class="w wg" d="M64 76 V100 H567 V76"/>
+    <text x="300" y="116" text-anchor="middle" class="ch">GND de la LiPo directo a la bornera</text>
+    <!-- IBT-2 -->
+    <rect class="caja" x="460" y="150" width="120" height="64" rx="8"/><text x="520" y="176" text-anchor="middle" class="n">IBT-2 izq.</text><text x="520" y="196" text-anchor="middle" class="ch">PWM 4 · 5</text>
+    <rect class="caja" x="460" y="240" width="120" height="64" rx="8"/><text x="520" y="266" text-anchor="middle" class="n">IBT-2 der.</text><text x="520" y="286" text-anchor="middle" class="ch">PWM 6 · 7</text>
+    <path class="w w12" d="M600 76 V130 H640 V182 H580 M640 182 V272 H580"/>
+    <text x="648" y="140" class="ch">B+ / B−</text>
+    <!-- motores -->
+    <circle cx="740" cy="182" r="34" class="caja"/><text x="740" y="178" text-anchor="middle" class="n">Motor</text><text x="740" y="194" text-anchor="middle" class="ch">izquierdo</text>
+    <circle cx="740" cy="272" r="34" class="caja"/><text x="740" y="268" text-anchor="middle" class="n">Motor</text><text x="740" y="284" text-anchor="middle" class="ch">derecho</text>
+    <path class="w wg" d="M580 200 H706" style="stroke:var(--linea)"/><path class="w wg" d="M580 290 H706" style="stroke:var(--linea)"/>
+    <text x="680" y="214" text-anchor="middle" class="ch">M+ / M−</text><text x="680" y="304" text-anchor="middle" class="ch">M+ / M−</text>
+    <!-- ESP32 -->
+    <rect class="caja" x="150" y="160" width="160" height="130" rx="8"/><text x="230" y="186" text-anchor="middle" class="n">ESP32-S3</text>
+    <text x="230" y="206" text-anchor="middle" class="ch">sobre la Freenove</text><text x="230" y="230" text-anchor="middle" class="ch">PWM · EN 38</text>
+    <text x="230" y="248" text-anchor="middle" class="ch">encoders 15-18</text><text x="230" y="266" text-anchor="middle" class="ch">seta B → 47</text>
+    <path class="w ws" d="M310 182 H460 M310 272 H460"/>
+    <path class="w wam" d="M310 250 H340 V320 H800 V182 H774 M800 272 H774"/><text x="560" y="338" text-anchor="middle" class="ch">encoders A/B (de los 2 motores)</text>
+    <text x="380" y="176" class="ch">PWM + EN</text>
+    <rect class="caja" x="16" y="190" width="96" height="70" rx="8"/><text x="64" y="218" text-anchor="middle" class="n">Pi 5 / PC</text><text x="64" y="238" text-anchor="middle" class="ch">power bank</text>
+    <path class="w w5" d="M112 225 H150"/><text x="131" y="216" text-anchor="middle" class="ch">USB</text>
+    <path class="w wg" d="M230 160 V130 H560 V100" stroke-dasharray="6 4"/><text x="380" y="146" text-anchor="middle" class="ch">GND común (S3 → bornera GND)</text>
+  </svg></div>
+</section>
+
+<section>
+  <h2>Qué entra y qué no</h2>
+  <div class="tabla"><table>
+    <tr><th>Se revisa</th><th class="fuera">Fuera de esta lista</th></tr>
+    <tr><td>LiPo → XT60 → fusible 20 A → seta (bloque A) → selector WEG → bornera 12 V</td><td class="fuera">J1, J2, J3, sus IBT-2 y encoders</td></tr>
+    <tr><td>2 IBT-2 de tracción y sus 2 motores</td><td class="fuera">Bumpers (los 3)</td></tr>
+    <tr><td>2 encoders Hall con sus 20 k a GND</td><td class="fuera">HC-SR04, IMU, GPS</td></tr>
+    <tr><td>Seta bloque B → GPIO 47, GND común, USB de la S3</td><td class="fuera">Servos, buck 3, divisor de batería (si no está)</td></tr>
+  </table></div>
+  <div class="nota"><b>Todo desenergizado:</b> LiPo y USB desenchufados. Cada renglón es una medición entre dos puntos:
+  <span class="esp si">pita</span> continuidad, <span class="esp no">no pita</span> abierto,
+  <span class="esp ohm">≈ kΩ</span> medir en Ω.</div>
+</section>
+
+<section>
+  <h2><span class="paso">0</span>Antes de tocar nada</h2>
+  <ul>
+    <li><label><input type="checkbox"><span class="t">LiPo desenchufada: se mide desde el <b>XT60 macho del robot</b>.</span></label></li>
+    <li><label><input type="checkbox"><span class="t">USB de la S3 desenchufado: nada energizado.</span></label></li>
+    <li><label><input type="checkbox"><span class="t">Para empezar: seta <b>suelta</b> (girada) y selector en <b>OFF</b>.</span></label></li>
+    <li><label><input type="checkbox"><span class="t">Multímetro: puntas juntas → pita. Continuidad para cables; Ω (escala 200 k) para resistencias.</span></label></li>
+  </ul>
+</section>
+
+<section>
+  <h2><span class="paso">1</span>Potencia de 12 V</h2>
+  <p class="desliza">Deslizá el dibujo hacia el costado →</p>
+  <div class="fig"><svg class="d" viewBox="0 0 820 300" role="img" aria-label="Potencia borne por borne">
+    <!-- LiPo -->
+    <rect class="cajar" x="14" y="40" width="100" height="150" rx="10"/>
+    <text x="64" y="70" text-anchor="middle" class="n">LiPo 3S</text><text x="64" y="88" text-anchor="middle" class="ch">8000 mAh</text>
+    <text x="64" y="120" text-anchor="middle" class="rojo">+</text><text x="64" y="176" text-anchor="middle" class="n">−</text>
+    <!-- XT60 -->
+    <rect class="caja" x="140" y="96" width="56" height="94" rx="6"/><text x="168" y="88" text-anchor="middle" class="n">XT60</text>
+    <text x="168" y="210" text-anchor="middle" class="ch">hembra en</text><text x="168" y="224" text-anchor="middle" class="ch">la LiPo</text>
+    <!-- fusible -->
+    <rect class="caja" x="226" y="100" width="84" height="32" rx="16"/><text x="268" y="121" text-anchor="middle" class="n">20 A</text>
+    <text x="268" y="88" text-anchor="middle" class="n">Fusible</text><text x="268" y="152" text-anchor="middle" class="ch">pegado al XT60</text>
+    <!-- seta bloque A -->
+    <rect class="cajar" x="340" y="70" width="120" height="92" rx="8"/><text x="400" y="62" text-anchor="middle" class="n">Seta · bloque A</text>
+    <circle cx="362" cy="116" r="5" class="p"/><circle cx="438" cy="116" r="5" class="p"/>
+    <path class="r" d="M362 116 L438 108"/><text x="362" y="140" text-anchor="middle" class="n">A1</text><text x="438" y="140" text-anchor="middle" class="n">A2</text>
+    <text x="400" y="96" text-anchor="middle" class="ch">NC</text>
+    <!-- selector -->
+    <rect class="caja" x="490" y="70" width="120" height="92" rx="8"/><text x="550" y="62" text-anchor="middle" class="n">Selector WEG</text>
+    <circle cx="512" cy="116" r="5" class="p"/><circle cx="588" cy="116" r="5" class="p"/>
+    <path class="r" d="M512 116 L582 98"/><text x="512" y="140" text-anchor="middle" class="n">3</text><text x="588" y="140" text-anchor="middle" class="n">4</text>
+    <text x="550" y="96" text-anchor="middle" class="ch">NA</text>
+    <!-- bornera -->
+    <rect class="caja" x="650" y="80" width="150" height="56" rx="8"/><text x="725" y="104" text-anchor="middle" class="rojo">bornera +12 V</text><text x="725" y="122" text-anchor="middle" class="ch">→ B+ de los 2 IBT-2</text>
+    <rect class="caja" x="650" y="150" width="150" height="56" rx="8"/><text x="725" y="174" text-anchor="middle" class="n">bornera GND</text><text x="725" y="192" text-anchor="middle" class="ch">→ B− IBT-2 · GND S3</text>
+    <!-- cables -->
+    <path class="w w12" d="M114 116 H140 M196 116 H226 M310 116 H362 M438 116 H512 M588 116 H650"/>
+    <path class="w wg" d="M114 172 H140 M196 172 H650"/>
+    <text x="420" y="190" text-anchor="middle" class="ch">el − no pasa por fusible, seta ni selector</text>
+    <!-- estados -->
+    <text x="400" y="246" text-anchor="middle" class="ch">suelta = cerrado (pasa)</text><text x="400" y="262" text-anchor="middle" class="ch">apretada = abierto (0 V)</text>
+    <text x="550" y="246" text-anchor="middle" class="ch">ON = cerrado (3-4)</text><text x="550" y="262" text-anchor="middle" class="ch">OFF = abierto</text>
+    <text x="410" y="290" text-anchor="middle" class="ch">todo el + y el − con cable ≥ 14 AWG, cobre retorcido sin estañar</text>
+  </svg></div>
+  <ul>
+    <li><label><input type="checkbox"><span class="t"><b>XT60 + del robot</b> ↔ <b>entrada del fusible</b></span><span class="esp si">pita</span></label></li>
+    <li><label><input type="checkbox"><span class="t"><b>entrada del fusible</b> ↔ <b>salida del fusible</b><small>con el fusible de 20 A puesto</small></span><span class="esp si">pita</span></label></li>
+    <li><label><input type="checkbox"><span class="t"><b>salida del fusible</b> ↔ <b>A1 de la seta</b><small>cable 1</small></span><span class="esp si">pita</span></label></li>
+    <li><label><input type="checkbox"><span class="t"><b>A1</b> ↔ <b>A2 · seta suelta</b></span><span class="esp si">pita</span></label></li>
+    <li><label><input type="checkbox"><span class="t"><b>A1</b> ↔ <b>A2 · seta apretada</b></span><span class="esp no">no pita</span></label></li>
+    <li><label><input type="checkbox"><span class="t"><b>A2</b> ↔ <b>borne 3 del selector</b><small>cable 2</small></span><span class="esp si">pita</span></label></li>
+    <li><label><input type="checkbox"><span class="t"><b>3</b> ↔ <b>4 · selector ON</b></span><span class="esp si">pita</span></label></li>
+    <li><label><input type="checkbox"><span class="t"><b>3</b> ↔ <b>4 · selector OFF</b></span><span class="esp no">no pita</span></label></li>
+    <li><label><input type="checkbox"><span class="t"><b>borne 4</b> ↔ <b>bornera +12 V</b></span><span class="esp si">pita</span></label></li>
+    <li><label><input type="checkbox"><span class="t"><b>XT60 +</b> ↔ <b>bornera +12 V · seta suelta, selector ON</b><small>el camino completo</small></span><span class="esp si">pita</span></label></li>
+    <li><label><input type="checkbox"><span class="t"><b>XT60 +</b> ↔ <b>bornera +12 V · seta apretada</b></span><span class="esp no">no pita</span></label></li>
+    <li><label><input type="checkbox"><span class="t"><b>XT60 −</b> ↔ <b>bornera GND</b><small>directo, sin pasar por fusible, seta ni selector</small></span><span class="esp si">pita</span></label></li>
+    <li><label><input type="checkbox"><span class="t"><b>bornera +12 V</b> ↔ <b>bornera GND · selector ON</b><small>Un pitido corto al apoyar las puntas es normal (cargan los capacitores de los IBT-2). Si pita seguido: corto. En Ω tiene que subir a kΩ o más.</small></span><span class="esp no">no pita</span></label></li>
+    <li><label><input type="checkbox"><span class="t">XT60 del robot: el borne <b>+</b> (marcado en el conector) es el que va al fusible.</span></label></li>
+    <li><label><input type="checkbox"><span class="t">Cable ≥ 14 AWG, cobre retorcido <b>sin estañar</b>; tirar de cada cable en las borneras: ninguno sale.</span></label></li>
+  </ul>
+</section>
+
+<section>
+  <h2><span class="paso">2</span>Drivers IBT-2 (BTS7960)</h2>
+  <div class="alerta">Polaridad de B+ / B−: un IBT-2 al revés se rompe. Revisar los dos antes de enchufar la LiPo.</div>
+  <p class="desliza">Deslizá el dibujo hacia el costado →</p>
+  <div class="fig"><svg class="d" viewBox="0 0 820 420" role="img" aria-label="ESP32-S3 a los dos IBT-2 con el EN común y su pull-down">
+    <!-- S3 -->
+    <rect class="caja" x="16" y="24" width="140" height="372" rx="10"/><text x="86" y="50" text-anchor="middle" class="n">ESP32-S3</text>
+    <g text-anchor="end"><text x="148" y="70">GPIO 4</text><text x="148" y="95">GPIO 5</text>
+    <text x="148" y="210">GPIO 38</text><text x="148" y="260">GPIO 6</text><text x="148" y="285">GPIO 7</text>
+    <text x="148" y="345">5 V</text><text x="148" y="380">GND</text></g>
+    <!-- IBT-2 izq -->
+    <rect class="caja" x="430" y="24" width="170" height="170" rx="10"/><text x="515" y="18" text-anchor="middle" class="n">IBT-2 izquierdo</text>
+    <g><text x="440" y="70">RPWM</text><text x="440" y="95">LPWM</text><text x="440" y="120">R_EN</text><text x="440" y="145">L_EN</text>
+    <text x="440" y="170" class="ch">VCC 5 V · GND S3</text></g>
+    <g text-anchor="end"><text x="592" y="70" class="rojo">B+</text><text x="592" y="95" class="n">B−</text><text x="592" y="130">M+</text><text x="592" y="155">M−</text></g>
+    <!-- IBT-2 der -->
+    <rect class="caja" x="430" y="214" width="170" height="170" rx="10"/><text x="515" y="408" text-anchor="middle" class="n">IBT-2 derecho</text>
+    <g><text x="440" y="260">RPWM</text><text x="440" y="285">LPWM</text><text x="440" y="310">R_EN</text><text x="440" y="335">L_EN</text>
+    <text x="440" y="360" class="ch">VCC 5 V · GND S3</text></g>
+    <g text-anchor="end"><text x="592" y="260" class="rojo">B+</text><text x="592" y="285" class="n">B−</text><text x="592" y="320">M+</text><text x="592" y="345">M−</text></g>
+    <!-- PWM -->
+    <path class="w ws" d="M156 66 H430 M156 91 H430 M156 256 H430 M156 281 H430"/>
+    <!-- EN: nodo común -->
+    <path class="w wen" d="M156 206 H330 M330 116 V331 M330 116 H430 M330 141 H430 M330 306 H430 M330 331 H430"/>
+    <circle cx="330" cy="206" r="5" fill="var(--cen)"/><circle cx="330" cy="141" r="4" fill="var(--cen)"/><circle cx="330" cy="306" r="4" fill="var(--cen)"/>
+    <path class="w wen" d="M330 206 H376 V210"/>
+    <path class="r" d="M376 210 l6 3 l-12 6 l12 6 l-12 6 l6 3 V238"/>
+    <path class="r" d="M364 238 H388 M368 243 H384 M372 248 H380"/>
+    <text x="392" y="228" class="n">10 k</text><text x="236" y="200" text-anchor="middle" class="ch">directo, sin resistencia</text>
+    <text x="230" y="230" text-anchor="middle" class="ch">R_EN y L_EN de los dos,</text><text x="230" y="244" text-anchor="middle" class="ch">todos unidos al 38</text>
+    <!-- potencia y motores -->
+    <path class="w w12" d="M600 66 H650"/><path class="w wg" d="M600 91 H650"/><path class="w w12" d="M600 256 H650"/><path class="w wg" d="M600 281 H650"/>
+    <text x="656" y="70" class="ch">bornera +12 V</text><text x="656" y="95" class="ch">bornera GND</text>
+    <text x="656" y="260" class="ch">bornera +12 V</text><text x="656" y="285" class="ch">bornera GND</text>
+    <circle cx="760" cy="142" r="30" class="caja"/><text x="760" y="146" text-anchor="middle" class="n">M izq</text>
+    <circle cx="760" cy="332" r="30" class="caja"/><text x="760" y="336" text-anchor="middle" class="n">M der</text>
+    <path class="w" style="stroke:var(--c12)" d="M600 126 H730"/><path class="w wg" d="M600 151 H730" style="stroke:var(--cgnd)"/>
+    <path class="w" style="stroke:var(--c12)" d="M600 316 H730"/><path class="w wg" d="M600 341 H730" style="stroke:var(--cgnd)"/>
+    <text x="665" y="120" text-anchor="middle" class="ch">rojo</text><text x="665" y="166" text-anchor="middle" class="ch">negro</text>
+    <text x="665" y="310" text-anchor="middle" class="ch">rojo</text><text x="665" y="356" text-anchor="middle" class="ch">negro</text>
+    <!-- 5V y GND de la S3 -->
+    <path class="w w5" d="M156 341 H250"/><text x="256" y="345" class="ch">→ VCC IBT-2 y encoders</text>
+    <path class="w wg" d="M156 376 H250"/><text x="256" y="380" class="ch">→ GND IBT-2 y bornera</text>
+  </svg></div>
+  <div class="tabla"><table>
+    <tr><th>Pin del IBT-2</th><th>Izquierdo</th><th>Derecho</th></tr>
+    <tr><td>B+ / B−</td><td colspan="2">Bornera +12 V / bornera GND</td></tr>
+    <tr><td>M+ / M−</td><td>Motor izq. (rojo / negro)</td><td>Motor der. (rojo / negro)</td></tr>
+    <tr><td>RPWM</td><td>GPIO <b>4</b></td><td>GPIO <b>6</b></td></tr>
+    <tr><td>LPWM</td><td>GPIO <b>5</b></td><td>GPIO <b>7</b></td></tr>
+    <tr><td>R_EN + L_EN</td><td colspan="2">Los 4 unidos en un nodo → GPIO <b>38</b>; 10 k del nodo a GND</td></tr>
+    <tr><td>VCC / GND (lógica)</td><td colspan="2">5 V y GND de la S3</td></tr>
+    <tr><td>R_IS / L_IS</td><td colspan="2">Sin conectar</td></tr>
+  </table></div>
+  <ul>
+    <li><label><input type="checkbox"><span class="t"><b>B+ IBT-2 izq.</b> ↔ <b>bornera +12 V</b></span><span class="esp si">pita</span></label></li>
+    <li><label><input type="checkbox"><span class="t"><b>B+ IBT-2 der.</b> ↔ <b>bornera +12 V</b></span><span class="esp si">pita</span></label></li>
+    <li><label><input type="checkbox"><span class="t"><b>B− IBT-2 izq.</b> ↔ <b>bornera GND</b></span><span class="esp si">pita</span></label></li>
+    <li><label><input type="checkbox"><span class="t"><b>B− IBT-2 der.</b> ↔ <b>bornera GND</b></span><span class="esp si">pita</span></label></li>
+    <li><label><input type="checkbox"><span class="t"><b>M+ / M− izq.</b> ↔ <b>rojo / negro del motor izq.</b><small>rojo con M− también pita: el bobinado del motor une rojo y negro (pocos Ω). Para confirmar que no están cruzados, soltar el negro de M−: entonces solo pita rojo ↔ M+.</small></span><span class="esp si">pita</span></label></li>
+    <li><label><input type="checkbox"><span class="t"><b>M+ / M− der.</b> ↔ <b>rojo / negro del motor der.</b><small>rojo con M− también pita: el bobinado del motor une rojo y negro (pocos Ω). Para confirmar que no están cruzados, soltar el negro de M−: entonces solo pita rojo ↔ M+.</small></span><span class="esp si">pita</span></label></li>
+    <li><label><input type="checkbox"><span class="t"><b>GPIO 4</b> ↔ <b>RPWM izq.</b></span><span class="esp si">pita</span></label></li>
+    <li><label><input type="checkbox"><span class="t"><b>GPIO 5</b> ↔ <b>LPWM izq.</b></span><span class="esp si">pita</span></label></li>
+    <li><label><input type="checkbox"><span class="t"><b>GPIO 6</b> ↔ <b>RPWM der.</b></span><span class="esp si">pita</span></label></li>
+    <li><label><input type="checkbox"><span class="t"><b>GPIO 7</b> ↔ <b>LPWM der.</b></span><span class="esp si">pita</span></label></li>
+    <li><label><input type="checkbox"><span class="t"><b>GPIO 4</b> ↔ <b>GPIO 5 · y 6 ↔ 7</b><small>los PWM de un mismo driver no están puenteados</small></span><span class="esp no">no pita</span></label></li>
+    <li><label><input type="checkbox"><span class="t"><b>GPIO 4</b> ↔ <b>RPWM der.</b><small>izquierdo y derecho no están cruzados</small></span><span class="esp no">no pita</span></label></li>
+    <li><label><input type="checkbox"><span class="t"><b>GPIO 38</b> ↔ <b>R_EN y L_EN de los dos IBT-2</b><small>cuatro mediciones, una por pin</small></span><span class="esp si">pita</span></label></li>
+    <li><label><input type="checkbox"><span class="t"><b>GPIO 38</b> ↔ <b>GND</b><small>en Ω. Con todo conectado da menos que 10 k (los EN de los IBT-2 y la S3 sin alimentar quedan en paralelo): medido ≈ 5 kΩ el 20/10. Si pita: corto a GND. Si da abierto: falta el 10 k.</small></span><span class="esp ohm">≈ 5 kΩ</span></label></li>
+    <li><label><input type="checkbox"><span class="t"><b>VCC de cada IBT-2</b> ↔ <b>5 V de la Freenove</b></span><span class="esp si">pita</span></label></li>
+    <li><label><input type="checkbox"><span class="t"><b>GND lógica de cada IBT-2</b> ↔ <b>GND de la S3</b></span><span class="esp si">pita</span></label></li>
+    <li><label><input type="checkbox"><span class="t"><b>GPIO 4, 5, 6, 7 y 38</b> ↔ <b>bornera +12 V</b></span><span class="esp no">no pita</span></label></li>
+    <li><label><input type="checkbox"><span class="t">R_IS y L_IS sueltos y sin tocar nada.</span></label></li>
+  </ul>
+</section>
+
+<section>
+  <h2><span class="paso">3</span>Encoders de los motores (Hall, 11 PPR)</h2>
+  <div class="tabla"><table>
+    <tr><th>Cable</th><th>Va a</th><th>Izquierdo</th><th>Derecho</th></tr>
+    <tr><td>Azul</td><td>Vcc del encoder</td><td colspan="2">5 V de la Freenove</td></tr>
+    <tr><td>Verde</td><td>GND</td><td colspan="2">GND de la S3</td></tr>
+    <tr><td>Amarillo</td><td>A</td><td>GPIO <b>15</b></td><td>GPIO <b>17</b></td></tr>
+    <tr><td>Blanco</td><td>B</td><td>GPIO <b>16</b></td><td>GPIO <b>18</b></td></tr>
+    <tr><td>Rojo / negro</td><td>Motor</td><td colspan="2">M+ / M− del IBT-2 (nunca a la S3)</td></tr>
+  </table></div>
+  <div class="alerta">A y B salen a 5 V: sin los 20 k a GND, quema los GPIO de la S3 (son de 3,3 V).</div>
+  <p class="desliza">Deslizá el dibujo hacia el costado →</p>
+  <div class="fig"><svg class="d" viewBox="0 0 820 300" role="img" aria-label="Divisor de cada salida del encoder: pull-up interno de 10 k y 20 k a GND">
+    <rect class="caja" x="16" y="30" width="230" height="230" rx="10"/>
+    <text x="131" y="54" text-anchor="middle" class="n">Encoder Hall</text><text x="131" y="72" text-anchor="middle" class="ch">(en la tapa del motor)</text>
+    <!-- pull-up interno -->
+    <path class="r" d="M190 96 V108 l8 4 l-16 8 l16 8 l-16 8 l16 8 l-8 4 V164" stroke-dasharray="0"/>
+    <text x="120" y="136" class="ch">10 k interno</text>
+    <circle cx="190" cy="164" r="4" class="p"/>
+    <text x="40" y="190" class="ch">salida A</text><text x="40" y="206" class="ch">(B es igual)</text>
+    <!-- cables -->
+    <path class="w waz" d="M190 96 V90 H620"/><text x="420" y="84" text-anchor="middle">azul · Vcc</text>
+    <path class="w wam" d="M190 164 H620"/><text x="300" y="156" text-anchor="middle">amarillo · A</text>
+    <path class="w wve" d="M190 240 H620"/><text x="300" y="234" text-anchor="middle">verde · GND</text>
+    <!-- 20 k -->
+    <circle cx="440" cy="164" r="5" fill="var(--camar)"/>
+    <path class="r" d="M440 164 V176 l8 4 l-16 8 l16 8 l-16 8 l16 8 l-8 4 V240"/>
+    <circle cx="440" cy="240" r="5" fill="var(--cverde)"/>
+    <text x="458" y="204" class="n">20 k</text><text x="458" y="220" class="ch">en la perforada</text>
+    <!-- S3 -->
+    <rect class="caja" x="620" y="30" width="184" height="230" rx="10"/><text x="712" y="54" text-anchor="middle" class="n">ESP32-S3</text>
+    <text x="632" y="94">5 V</text>
+    <text x="632" y="160">GPIO 15 / 17</text><text x="632" y="178" class="ch">(B: 16 / 18)</text>
+    <text x="632" y="244">GND</text>
+    <text x="712" y="122" text-anchor="middle" class="rojo">≤ 3,3 V</text>
+    <text x="410" y="286" text-anchor="middle" class="ch">5 V × 20 k / (10 k + 20 k) = 3,3 V · una resistencia de 20 k en cada salida: 4 en total</text>
+  </svg></div>
+  <ul>
+    <li><label><input type="checkbox"><span class="t"><b>azul (izq. y der.)</b> ↔ <b>5 V de la Freenove</b></span><span class="esp si">pita</span></label></li>
+    <li><label><input type="checkbox"><span class="t"><b>verde (izq. y der.)</b> ↔ <b>GND de la S3</b></span><span class="esp si">pita</span></label></li>
+    <li><label><input type="checkbox"><span class="t"><b>amarillo izq.</b> ↔ <b>GPIO 15</b></span><span class="esp si">pita</span></label></li>
+    <li><label><input type="checkbox"><span class="t"><b>blanco izq.</b> ↔ <b>GPIO 16</b></span><span class="esp si">pita</span></label></li>
+    <li><label><input type="checkbox"><span class="t"><b>amarillo der.</b> ↔ <b>GPIO 17</b></span><span class="esp si">pita</span></label></li>
+    <li><label><input type="checkbox"><span class="t"><b>blanco der.</b> ↔ <b>GPIO 18</b></span><span class="esp si">pita</span></label></li>
+    <li><label><input type="checkbox"><span class="t"><b>GPIO 15, 16, 17 y 18</b> ↔ <b>GND</b><small>en Ω, uno por uno. Con el encoder conectado da ≈ 10 k: su pull-up de 10 k queda en paralelo (medido el 20/10). Abierto: falta el 20 k. Pita: corto.</small></span><span class="esp ohm">≈ 10-20 kΩ</span></label></li>
+    <li><label><input type="checkbox"><span class="t"><b>GPIO 15</b> ↔ <b>GPIO 16 · y 17 ↔ 18</b><small>A y B no puenteados</small></span><span class="esp no">no pita</span></label></li>
+    <li><label><input type="checkbox"><span class="t"><b>GPIO 15</b> ↔ <b>GPIO 17</b><small>los dos motores no cruzados</small></span><span class="esp no">no pita</span></label></li>
+    <li><label><input type="checkbox"><span class="t"><b>rojo / negro del motor</b> ↔ <b>azul, amarillo o blanco del encoder</b><small>el cable del motor no toca la señal</small></span><span class="esp no">no pita</span></label></li>
+    <li><label><input type="checkbox"><span class="t"><b>amarillo y blanco</b> ↔ <b>azul</b><small>pull-up interno: confirma salida de colector abierto (el divisor sirve). Más fiable con el conector del encoder suelto de la S3.</small></span><span class="esp ohm">≈ 10 kΩ</span></label></li>
+  </ul>
+</section>
+
+<section>
+  <h2><span class="paso">4</span>Seta, bloque B (aviso a la S3)</h2>
+  <p class="desliza">Deslizá el dibujo hacia el costado →</p>
+  <div class="fig"><svg class="d" viewBox="0 0 820 260" role="img" aria-label="Seta con dos bloques NC: A en el +12 V, B al GPIO 47">
+    <!-- hongo -->
+    <path d="M40 70 A60 40 0 0 1 160 70 Z" fill="var(--c12)"/><rect x="88" y="70" width="24" height="24" class="caja"/>
+    <text x="100" y="20" text-anchor="middle" class="n">Seta</text>
+    <path class="flecha" d="M100 94 V210"/>
+    <!-- bloque A -->
+    <rect class="cajar" x="250" y="30" width="200" height="80" rx="8"/><text x="350" y="52" text-anchor="middle" class="n">Bloque A (arriba) · NC</text>
+    <circle cx="280" cy="84" r="5" class="p"/><circle cx="420" cy="84" r="5" class="p"/><path class="r" d="M280 84 L420 78"/>
+    <text x="280" y="104" text-anchor="middle" class="ch">A1</text><text x="420" y="104" text-anchor="middle" class="ch">A2</text>
+    <path class="w w12" d="M170 84 H280 M420 84 H560"/><text x="176" y="76" class="ch">del fusible</text><text x="566" y="88" class="ch">al selector (borne 3)</text>
+    <!-- bloque B -->
+    <rect class="caja" x="250" y="150" width="200" height="80" rx="8"/><text x="350" y="172" text-anchor="middle" class="n">Bloque B (abajo) · NC</text>
+    <circle cx="280" cy="204" r="5" class="p"/><circle cx="420" cy="204" r="5" class="p"/><path class="r" d="M280 204 L420 198"/>
+    <path class="w ws" d="M170 204 H280"/><path class="w wg" d="M420 204 H560"/>
+    <text x="176" y="196" class="ch">GPIO 47</text><text x="566" y="208" class="ch">GND de la S3</text>
+    <path d="M250 124 H450" stroke="var(--peligro)" stroke-width="2" stroke-dasharray="6 4"/>
+    <text x="350" y="142" text-anchor="middle" class="rojo" style="font-size:11px">nunca unir A con B</text>
+    <text x="566" y="150" class="ch">suelta: A cerrado (12 V pasa) · 47 = LOW</text>
+    <text x="566" y="166" class="ch">apretada: 0 V en el bus · 47 = HIGH</text>
+    <text x="566" y="182" class="ch">→ EMERGENCIA (seta)</text>
+  </svg></div>
+  <ul>
+    <li><label><input type="checkbox"><span class="t"><b>GPIO 47</b> ↔ <b>un borne del bloque B</b></span><span class="esp si">pita</span></label></li>
+    <li><label><input type="checkbox"><span class="t"><b>otro borne del bloque B</b> ↔ <b>GND de la S3</b></span><span class="esp si">pita</span></label></li>
+    <li><label><input type="checkbox"><span class="t"><b>GPIO 47</b> ↔ <b>GND · seta suelta</b></span><span class="esp si">pita</span></label></li>
+    <li><label><input type="checkbox"><span class="t"><b>GPIO 47</b> ↔ <b>GND · seta apretada</b></span><span class="esp no">no pita</span></label></li>
+    <li><label><input type="checkbox"><span class="t"><b>A1 o A2</b> ↔ <b>cualquier borne del bloque B</b><small>nunca 12 V en el bloque B</small></span><span class="esp no">no pita</span></label></li>
+    <li><label><input type="checkbox"><span class="t"><b>GPIO 47</b> ↔ <b>bornera +12 V</b><small>con la seta suelta y apretada</small></span><span class="esp no">no pita</span></label></li>
+    <li><label><input type="checkbox"><span class="t"><b>salida del fusible</b> ↔ <b>borne 3 del selector · seta apretada</b><small>no quedó el puente de la prueba vieja que salteaba la seta</small></span><span class="esp no">no pita</span></label></li>
+  </ul>
+</section>
+
+<section>
+  <h2><span class="paso">5</span>ESP32-S3, GND común y lógica</h2>
+  <ul>
+    <li><label><input type="checkbox"><span class="t"><b>GND de la S3</b> ↔ <b>bornera GND</b><small>GND común</small></span><span class="esp si">pita</span></label></li>
+    <li><label><input type="checkbox"><span class="t"><b>GND de la S3</b> ↔ <b>XT60 − del robot</b></span><span class="esp si">pita</span></label></li>
+    <li><label><input type="checkbox"><span class="t"><b>5 V de la Freenove</b> ↔ <b>bornera +12 V</b></span><span class="esp no">no pita</span></label></li>
+    <li><label><input type="checkbox"><span class="t"><b>3V3 de la S3</b> ↔ <b>bornera +12 V</b></span><span class="esp no">no pita</span></label></li>
+    <li><label><input type="checkbox"><span class="t"><b>5 V de la Freenove</b> ↔ <b>GND de la S3</b><small>si pita seguido: corto en la lógica</small></span><span class="esp no">no pita</span></label></li>
+    <li><label><input type="checkbox"><span class="t"><b>3V3 de la S3</b> ↔ <b>GND de la S3</b></span><span class="esp no">no pita</span></label></li>
+    <li><label><input type="checkbox"><span class="t">Cada cable en la bornera de la Freenove del pin correcto: 4, 5, 6, 7, 38, 15, 16, 17, 18, 47.</span></label></li>
+    <li><label><input type="checkbox"><span class="t"><b>GPIO 1</b> ↔ <b>bornera +12 V / GND</b><small>solo si ya armaste el divisor de batería; si no, saltear. Arranca en ≈ 23 k las dos (los capacitores descargados de los IBT-2 ponen el 100 k en paralelo con el 30 k) y sube de a poco mientras el multímetro los carga: es normal.</small></span><span class="esp ohm">≈ 100 k / 30 k</span></label></li>
+  </ul>
+</section>
+
+<section>
+  <h2>Si algo no da</h2>
+  <ul>
+    <li><label><input type="checkbox"><span class="t">Anotar cada medición que no dio lo esperado y corregirla antes de energizar.</span></label></li>
+    <li><label><input type="checkbox"><span class="t">Cuando todo dé bien, la prueba energizada va aparte (LiPo, USB y encoders girando a mano).</span></label></li>
+  </ul>
+</section>
+</main>
+<script>
+(function () {
+  var cajas = Array.prototype.slice.call(document.querySelectorAll('input[type=checkbox]'));
+  var CLAVE = 'checklist_traccion_continuidad_v1';
+  var guardado = [];
+  try { guardado = JSON.parse(localStorage.getItem(CLAVE) || '[]'); } catch (e) {}
+  cajas.forEach(function (c, i) { c.checked = !!guardado[i]; });
+  function actualizar() {
+    var n = cajas.filter(function (c) { return c.checked; }).length;
+    document.getElementById('cuenta').textContent = n + ' / ' + cajas.length;
+    document.getElementById('barra').style.width = (100 * n / cajas.length) + '%';
+    try { localStorage.setItem(CLAVE, JSON.stringify(cajas.map(function (c) { return c.checked; }))); } catch (e) {}
+  }
+  cajas.forEach(function (c) { c.addEventListener('change', actualizar); });
+  document.getElementById('borrar').addEventListener('click', function () {
+    cajas.forEach(function (c) { c.checked = false; });
+    actualizar();
+  });
+  actualizar();
+})();
+</script>
+</body>
+</html>

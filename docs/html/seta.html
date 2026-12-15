@@ -1,0 +1,515 @@
+<!doctype html>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Seta de Arturito</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=IBM+Plex+Mono:wght@400;500&family=IBM+Plex+Sans+Condensed:wght@500;600&family=IBM+Plex+Sans:wght@400;500;600&display=swap">
+<style>
+  :root {
+    --paper: #f2f5f3; --card: #ffffff; --ink: #17231f; --muted: #56655f; --rule: #c3cfca; --soft: #e4ebe7;
+    --w-power: #c2362c; --w-gnd: #2b3330; --w-en: #8646b8; --w-aviso: #11808f; --w-sw: #b5640f; --w-bat: #a8740a;
+    --sans: "IBM Plex Sans", "Segoe UI", system-ui, sans-serif;
+    --cond: "IBM Plex Sans Condensed", "Arial Narrow", "IBM Plex Sans", system-ui, sans-serif;
+    --mono: "IBM Plex Mono", ui-monospace, Menlo, monospace;
+  }
+  @media (prefers-color-scheme: dark) {
+    :root:not([data-theme="light"]) {
+      color-scheme: dark; --paper: #101614; --card: #18201d; --ink: #e2ebe7; --muted: #9aaaa4; --rule: #34423d; --soft: #1f2a26;
+      --w-power: #ef6a5e; --w-gnd: #c9d3cf; --w-en: #c08ae8; --w-aviso: #4cc6d6; --w-sw: #f0a24a; --w-bat: #e0b34a;
+    }
+  }
+  :root[data-theme="dark"] {
+    color-scheme: dark; --paper: #101614; --card: #18201d; --ink: #e2ebe7; --muted: #9aaaa4; --rule: #34423d; --soft: #1f2a26;
+    --w-power: #ef6a5e; --w-gnd: #c9d3cf; --w-en: #c08ae8; --w-aviso: #4cc6d6; --w-sw: #f0a24a; --w-bat: #e0b34a;
+  }
+  * { box-sizing: border-box; }
+  body { margin: 0; background: var(--paper); color: var(--ink); font-family: var(--sans); font-size: 15px; line-height: 1.55; }
+  .page { max-width: 1180px; margin: 0 auto; padding: 28px 16px 56px; display: grid; gap: 40px; }
+  header { display: grid; gap: 10px; }
+  .eyebrow { font-family: var(--mono); font-size: 12px; letter-spacing: .06em; text-transform: uppercase; color: var(--muted); }
+  h1 { font-family: var(--cond); font-weight: 600; font-size: clamp(28px, 4vw, 40px); line-height: 1.1; margin: 0; }
+  h2 { font-family: var(--cond); font-weight: 600; font-size: 22px; margin: 0; }
+  h3 { font-family: var(--cond); font-weight: 600; font-size: 17px; margin: 0; }
+  p { margin: 0; max-width: 75ch; }
+  .lede { color: var(--muted); }
+  code { font-family: var(--mono); font-size: .9em; }
+  section { display: grid; gap: 14px; }
+  .legend { display: flex; flex-wrap: wrap; gap: 14px; font-size: 13px; color: var(--muted); }
+  .legend i { display: inline-block; width: 22px; height: 4px; border-radius: 2px; vertical-align: 3px; margin-right: 6px; }
+  figure { margin: 0; display: grid; gap: 10px; }
+  .scroll { overflow-x: auto; background: var(--card); border: 1px solid var(--rule); border-radius: 6px; }
+  .scroll svg { display: block; width: 100%; height: auto; }
+  figcaption { color: var(--muted); font-size: 13.5px; max-width: 95ch; }
+  svg text { font-family: var(--sans); fill: var(--ink); }
+  svg .t-title { font-family: var(--cond); font-weight: 600; font-size: 15px; }
+  svg .t-sub { font-size: 12px; fill: var(--muted); }
+  svg .t-term { font-family: var(--mono); font-size: 13px; font-weight: 500; }
+  svg .box { fill: var(--card); stroke: var(--rule); stroke-width: 1.4; }
+  svg .box.seta { stroke: var(--w-power); stroke-width: 2; }
+  svg .perf { fill: none; stroke: var(--muted); stroke-width: 1.2; stroke-dasharray: 6 5; }
+  svg .w { fill: none; stroke-width: 3; stroke-linecap: round; stroke-linejoin: round; }
+  svg .w.en { stroke: var(--w-en); } svg .w.power { stroke: var(--w-power); stroke-width: 4.5; } svg .dot.power { fill: var(--w-power); } svg .term.power { fill: var(--w-power); } svg .w.aviso { stroke: var(--w-aviso); } svg .w.gnd { stroke: var(--w-gnd); }
+  svg .dot.en { fill: var(--w-en); } svg .dot.aviso { fill: var(--w-aviso); } svg .dot.gnd { fill: var(--w-gnd); }
+  svg .term { stroke: var(--card); stroke-width: 1.2; }
+  svg .term.en { fill: var(--w-en); } svg .term.aviso { fill: var(--w-aviso); } svg .term.gnd { fill: var(--w-gnd); } svg .term.muted { fill: var(--rule); }
+  svg .num circle { stroke: var(--card); stroke-width: 2; }
+  svg .num text { font: 600 13px var(--sans); fill: #fff; text-anchor: middle; dominant-baseline: central; }
+  svg .num.en circle { fill: var(--w-en); } svg .num.power circle { fill: var(--w-power); } svg .num.aviso circle { fill: var(--w-aviso); } svg .num.gnd circle { fill: var(--w-gnd); }
+  svg .num.gnd text { fill: var(--card); }
+  svg .w.bat { stroke: var(--w-bat); } svg .term.bat { fill: var(--w-bat); } svg .num.bat circle { fill: var(--w-bat); }
+  svg .res { fill: var(--card); stroke: var(--ink); stroke-width: 1.4; }
+  svg .hl { fill: none; stroke-width: 2.4; }
+  svg .ring { fill: none; stroke-width: 3; }
+  svg .lead { fill: none; stroke-width: 1.6; }
+  .n { display: inline-grid; place-items: center; width: 22px; height: 22px; border-radius: 50%; color: #fff; font: 600 12.5px var(--sans); }
+  .n.en { background: var(--w-en); } .n.power { background: var(--w-power); } .n.aviso { background: var(--w-aviso); } .n.gnd { background: var(--w-gnd); color: var(--card); } .n.bat { background: var(--w-bat); }
+  .ideas { display: grid; grid-template-columns: repeat(auto-fit, minmax(min(100%, 300px), 1fr)); gap: 16px; }
+  .idea { background: var(--card); border: 1px solid var(--rule); border-top: 5px solid var(--c); border-radius: 6px; padding: 14px 16px; display: grid; gap: 8px; align-content: start; }
+  .idea p { font-size: 14px; }
+  .idea .tag { font-family: var(--mono); font-size: 12px; color: var(--muted); }
+  .flow { display: grid; grid-template-columns: repeat(auto-fit, minmax(min(100%, 200px), 1fr)); gap: 12px; counter-reset: paso; }
+  .flow div { background: var(--card); border: 1px solid var(--rule); border-radius: 6px; padding: 12px 14px; display: grid; gap: 6px; align-content: start; font-size: 14px; position: relative; }
+  .flow div::before { counter-increment: paso; content: counter(paso); font: 600 12px var(--mono); color: var(--w-sw); }
+  .flow .via { font: 500 12px var(--mono); color: var(--w-sw); }
+  .tablewrap { overflow-x: auto; background: var(--card); border: 1px solid var(--rule); border-radius: 6px; }
+  table { border-collapse: collapse; width: 100%; font-size: 14px; }
+  th, td { text-align: left; padding: 8px 10px; border-bottom: 1px solid var(--soft); vertical-align: top; }
+  th { font: 600 11.5px var(--sans); letter-spacing: .05em; text-transform: uppercase; color: var(--muted); border-bottom-color: var(--rule); }
+  td.m { font-family: var(--mono); white-space: nowrap; }
+  .steps { margin: 0; padding-left: 22px; display: grid; gap: 8px; max-width: 95ch; }
+  .warn { border-left: 4px solid var(--w-power); background: var(--card); padding: 10px 14px; border-radius: 0 6px 6px 0; max-width: 95ch; }
+  .cols { display: grid; grid-template-columns: repeat(auto-fit, minmax(min(100%, 420px), 1fr)); gap: 24px; align-items: start; }
+  .check { list-style: none; padding: 0; margin: 0; display: grid; gap: 8px; max-width: 95ch; }
+  .check li { display: grid; grid-template-columns: 22px 1fr; gap: 8px; align-items: start; }
+  .check input { width: 18px; height: 18px; margin: 2px 0 0; accent-color: var(--w-en); }
+  footer { color: var(--muted); font-size: 13px; border-top: 1px solid var(--rule); padding-top: 14px; }
+</style>
+
+<div class="page">
+  <header>
+    <div class="eyebrow">Grupo 2 · Arturito R2D2 · seta de emergencia · 10/10/2026</div>
+    <h1>La seta, cable por cable</h1>
+    <p class="lede">La seta va <b>después del fusible y antes del selector</b>: su bloque A corta el + de los 12 V de todos los motores y su bloque B le avisa a la S3. <b>No tiene ningún cable a la Pi.</b> Son <b>4 cables</b>: 2 gruesos de potencia y 2 finos de señal, directo a las borneras de la S3, sin componentes. La Pi, el power bank y las ESP32 no pasan por la seta: siguen encendidos.</p>
+  </header>
+
+  <section aria-labelledby="h-idea">
+    <h2 id="h-idea">La idea: dos bloques, dos trabajos</h2>
+    <div class="ideas">
+      <div class="idea" style="--c: var(--w-power)">
+        <h3>Bloque A (el de arriba): corta los 12 V</h3>
+        <p>Va en serie con el + del bus, entre el fusible y el selector. Al apretar la seta se quedan sin tensión los <b>cinco IBT-2</b> (tracción y brazo) y el <b>buck de los servos</b>. No depende de ningún programa.</p>
+        <p class="tag">cables 1 y 2 · gruesos · rojo</p>
+      </div>
+      <div class="idea" style="--c: var(--w-aviso)">
+        <h3>Bloque B (el de abajo): le avisa a la S3</h3>
+        <p>Une el GPIO 47 con GND. Al apretar la seta se abre, el pull-up interno sube el 47 a 3,3 V y el firmware pasa a <code>SETA</code>: baja el EN de la tracción y queda en EMERGENCIA, así <b>al soltar la seta las ruedas no arrancan solas</b>.</p>
+        <p class="tag">cables 3 y 4 · finos · turquesa y negro</p>
+      </div>
+      <div class="idea" style="--c: var(--w-sw)">
+        <h3>El brazo: la Pi lo desarma por software</h3>
+        <p>Sus motores ya se quedan sin tensión por el bloque A, pero la WROOM sigue encendida por USB y armada. <code>mision</code> (en la Pi) ve <code>SETA</code> y la desarma, para que <b>al soltar la seta el brazo no salte</b>.</p>
+        <p class="tag">sin cables: USB y micro-ROS · naranja</p>
+      </div>
+    </div>
+  </section>
+
+  <section aria-labelledby="h-foto">
+    <h2 id="h-foto">Paso 1: qué tornillo es cuál</h2>
+    <p>Mirada desde atrás, como queda en la tabla de madera. Arriba, el bloque A (potencia); abajo, el B (aviso). <b>No los mezcles: si los 12 V llegan al bloque B, entran al GPIO 47 y queman la S3.</b></p>
+    <figure>
+      <div class="scroll">
+        <svg viewBox="0 0 820 400" style="min-width: 640px" role="img" aria-label="Foto de atrás de la seta con los cuatro tornillos marcados: los dos de arriba son el bloque A, por donde pasan los cables gruesos 1 y 2 de los 12 V; abajo a la izquierda B1, cable 3 a la bornera 47; abajo a la derecha B2, cable 4 a GND. Los dos tornillos del centro no se usan.">
+          <image href="fotos/potencia/hongo_atras.jpg" x="10" y="10" width="380" height="380" preserveAspectRatio="xMidYMid meet"></image>
+          <circle class="ring" cx="298" cy="120" r="30" stroke="var(--w-power)"></circle>
+          <circle class="ring" cx="103" cy="126" r="30" stroke="var(--w-power)"></circle>
+          <circle class="ring" cx="120" cy="300" r="30" stroke="var(--w-aviso)"></circle>
+          <circle class="ring" cx="300" cy="290" r="30" stroke="var(--w-gnd)"></circle>
+          <circle class="ring" cx="200" cy="105" r="18" stroke="var(--muted)" stroke-dasharray="4 3"></circle>
+          <circle class="ring" cx="212" cy="330" r="18" stroke="var(--muted)" stroke-dasharray="4 3"></circle>
+          <path class="lead" d="M328 120 H430" stroke="var(--w-power)"></path>
+          <path class="lead" d="M103 96 V30 H430 V150" stroke="var(--w-power)"></path>
+          <path class="lead" d="M120 330 V380 H430 V250" stroke="var(--w-aviso)"></path>
+          <path class="lead" d="M330 290 H430 V320" stroke="var(--w-gnd)"></path>
+          <path class="lead" d="M218 105 L250 70 H430" stroke="var(--muted)" stroke-dasharray="4 3"></path>
+          <g transform="translate(445,52)"><text class="t-sub" x="0" y="20">tornillos del centro</text><text class="t-sub" x="0" y="36">(traba del bloque): no se usan</text></g>
+          <g transform="translate(445,108)">
+            <g class="num power"><circle cx="11" cy="12" r="11"></circle><text x="11" y="12">1</text></g>
+            <text class="t-title" x="30" y="17">A1 · arriba a la derecha</text>
+            <text class="t-sub" x="30" y="34">cable grueso 1, desde el fusible</text>
+          </g>
+          <g transform="translate(445,150)">
+            <g class="num power"><circle cx="11" cy="12" r="11"></circle><text x="11" y="12">2</text></g>
+            <text class="t-title" x="30" y="17">A2 · arriba a la izquierda</text>
+            <text class="t-sub" x="30" y="34">cable grueso 2, al selector (borne 3)</text>
+            <text class="t-sub" x="30" y="50">(da lo mismo cuál de los dos es 1 o 2)</text>
+          </g>
+          <g transform="translate(445,236)">
+            <g class="num aviso"><circle cx="11" cy="12" r="11"></circle><text x="11" y="12">3</text></g>
+            <text class="t-title" x="30" y="17">B1 · abajo a la izquierda</text>
+            <text class="t-sub" x="30" y="34">cable fino 3, a la bornera 47</text>
+          </g>
+          <g transform="translate(445,306)">
+            <g class="num gnd"><circle cx="11" cy="12" r="11"></circle><text x="11" y="12">4</text></g>
+            <text class="t-title" x="30" y="17">B2 · abajo a la derecha</text>
+            <text class="t-sub" x="30" y="34">cable fino 4, a una bornera GND</text>
+          </g>
+        </svg>
+      </div>
+      <figcaption>Antes de atornillar, <b>confirmalo con el tester en continuidad</b>: A1-A2 pita con la seta suelta y deja de pitar apretada; lo mismo B1-B2. Entre un tornillo de A y uno de B nunca tiene que pitar. Si los números impresos no coinciden con la foto, manda lo que mida el tester.</figcaption>
+    </figure>
+  </section>
+
+  <section aria-labelledby="h-diag">
+    <h2 id="h-diag">Paso 2: el circuito completo</h2>
+    <div class="legend">
+      <span><i style="background:var(--w-power)"></i>+12 V de los motores (cable grueso)</span>
+      <span><i style="background:var(--w-aviso)"></i>aviso al GPIO 47 (cable fino)</span>
+      <span><i style="background:var(--w-gnd)"></i>GND</span>
+      <span><i style="background:var(--w-en)"></i>EN de la tracción (ya no pasa por la seta)</span>
+    </div>
+    <figure>
+      <div class="scroll">
+        <svg viewBox="0 0 1100 600" style="min-width: 980px" role="img" aria-label="Circuito de la seta. Arriba: LiPo, XT60 y fusible de 20 A; cable grueso 1 del fusible al bloque A de la seta; cable grueso 2 del bloque A al borne 3 del selector WEG; del borne 4 del selector a la bornera +12 V, de donde salen los cinco IBT-2, el buck de los servos, el voltímetro y el divisor. Abajo: cable 3 del tornillo B1 a la bornera 47 de la S3; cable 4 del tornillo B2 a una bornera GND. Una línea punteada une los dos bloques: es el mismo botón. A la derecha, el EN de la tracción sale del GPIO 38 a la tira EN-T con 10 kilohm a GND y de ahí a los dos IBT-2, sin pasar por la seta.">
+          <!-- Fila de potencia -->
+          <rect class="box" x="20" y="60" width="170" height="80" rx="6"></rect>
+          <text class="t-title" x="34" y="86">LiPo → XT60</text>
+          <text class="t-title" x="34" y="106">→ fusible 20 A</text>
+          <text class="t-sub" x="34" y="126">el fusible siempre primero</text>
+          <path class="w power" d="M190 100 H240"></path>
+
+          <rect class="box seta" x="240" y="50" width="200" height="100" rx="6"></rect>
+          <text class="t-title" x="340" y="74" text-anchor="middle">Seta · bloque A (arriba)</text>
+          <path d="M275 120 H307 L337 104 M345 120 H405" fill="none" stroke="var(--ink)" stroke-width="2"></path>
+          <path d="M337 112 V128" stroke="var(--ink)" stroke-width="2"></path>
+          <rect class="term power" x="235" y="95" width="10" height="10" rx="2"></rect>
+          <text class="t-term" x="252" y="144">A1</text>
+          <rect class="term power" x="435" y="95" width="10" height="10" rx="2"></rect>
+          <text class="t-term" x="428" y="144" text-anchor="end">A2</text>
+          <path class="w power" d="M440 100 H540"></path>
+
+          <rect class="box" x="540" y="60" width="170" height="80" rx="6"></rect>
+          <text class="t-title" x="625" y="86" text-anchor="middle">Selector WEG</text>
+          <text class="t-sub" x="625" y="104" text-anchor="middle">ON/OFF de todos los días</text>
+          <text class="t-sub" x="625" y="120" text-anchor="middle">(1 bloque NA, 10 A)</text>
+          <rect class="term power" x="535" y="95" width="10" height="10" rx="2"></rect>
+          <text class="t-term" x="552" y="134">3</text>
+          <rect class="term power" x="705" y="95" width="10" height="10" rx="2"></rect>
+          <text class="t-term" x="698" y="134" text-anchor="end">4</text>
+          <path class="w power" d="M710 100 H860"></path>
+
+          <!-- Bornera +12 V -->
+          <path d="M860 60 V260" stroke="var(--w-power)" stroke-width="10" stroke-linecap="round"></path>
+          <text class="t-title" x="876" y="70">Bornera +12 V</text>
+          <path class="w power" d="M860 110 H900" stroke-width="2.4"></path><text class="t-sub" x="908" y="114">IBT-2 tracción izq. y der.</text>
+          <path class="w power" d="M860 150 H900" stroke-width="2.4"></path><text class="t-sub" x="908" y="154">IBT-2 J1, J2 y J3</text>
+          <path class="w power" d="M860 190 H900" stroke-width="2.4"></path><text class="t-sub" x="908" y="194">buck 3 → servos</text>
+          <path class="w power" d="M860 230 H900" stroke-width="2.4"></path><text class="t-sub" x="908" y="234">voltímetro y divisor (GPIO 1)</text>
+          <text class="t-sub" x="876" y="282">todo esto se apaga con la seta</text>
+
+          <!-- Mismo botón -->
+          <path d="M337 150 V330" stroke="var(--muted)" stroke-width="1.6" stroke-dasharray="6 5" fill="none"></path>
+          <text class="t-sub" x="348" y="244">mismo botón: los dos</text>
+          <text class="t-sub" x="348" y="260">bloques se abren juntos</text>
+
+          <!-- S3 -->
+          <rect class="box" x="20" y="330" width="180" height="240" rx="6"></rect>
+          <text class="t-title" x="34" y="356">ESP32-S3</text>
+          <text class="t-sub" x="34" y="373">en la Freenove</text>
+          <text class="t-sub" x="34" y="389">(borneras de abajo)</text>
+          <rect class="term aviso" x="196" y="426" width="9" height="9" rx="2"></rect>
+          <text class="t-term" x="188" y="435" text-anchor="end">47</text>
+          <text class="t-sub" x="188" y="453" text-anchor="end">entrada</text>
+          <text class="t-sub" x="188" y="468" text-anchor="end">pull-up interno</text>
+          <rect class="term gnd" x="196" y="526" width="9" height="9" rx="2"></rect>
+          <text class="t-term" x="188" y="535" text-anchor="end">GND</text>
+
+          <!-- Seta B -->
+          <rect class="box seta" x="240" y="330" width="200" height="100" rx="6"></rect>
+          <text class="t-title" x="340" y="354" text-anchor="middle">Seta · bloque B (abajo)</text>
+          <path d="M275 400 H307 L337 384 M345 400 H405" fill="none" stroke="var(--ink)" stroke-width="2"></path>
+          <path d="M337 392 V408" stroke="var(--ink)" stroke-width="2"></path>
+          <rect class="term aviso" x="235" y="375" width="10" height="10" rx="2"></rect>
+          <text class="t-term" x="252" y="424">B1</text>
+          <rect class="term gnd" x="435" y="375" width="10" height="10" rx="2"></rect>
+          <text class="t-term" x="428" y="424" text-anchor="end">B2</text>
+
+          <!-- Cable 3: B1 → bornera 47 -->
+          <path class="w aviso" d="M235 380 H220 V430 H205"></path>
+          <!-- Cable 4: B2 → bornera GND -->
+          <path class="w gnd" d="M445 380 H475 V550 H240 V530 H205"></path>
+
+          <!-- EN, aparte -->
+          <rect class="box" x="820" y="330" width="260" height="240" rx="6" stroke-dasharray="5 4"></rect>
+          <text class="t-title" x="836" y="356">EN de la tracción</text>
+          <text class="t-sub" x="836" y="373">ya no pasa por la seta</text>
+          <rect class="term en" x="832" y="402" width="9" height="9" rx="2"></rect>
+          <text class="t-term" x="848" y="411">S3 · 38</text>
+          <path class="w en" d="M836 420 V450 H900"></path>
+          <rect x="900" y="442" width="90" height="16" rx="3" fill="var(--soft)" stroke="var(--w-en)" stroke-width="1.6"></rect>
+          <text class="t-sub" x="904" y="436">tira EN-T</text>
+          <circle class="dot en" cx="945" cy="450" r="4.5"></circle>
+          <path class="w en" d="M945 450 V476"></path>
+          <rect x="938" y="476" width="14" height="38" rx="2" fill="var(--card)" stroke="var(--ink)" stroke-width="1.4"></rect>
+          <text class="t-sub" x="958" y="498">10 kΩ a GND</text>
+          <path class="w gnd" d="M945 514 V530"></path>
+          <path class="w en" d="M990 450 H1040"></path>
+          <text class="t-sub" x="836" y="552">→ R_EN + L_EN de los 2 IBT-2</text>
+          <text class="t-sub" x="836" y="566">detalle: placa_s3.html</text>
+
+          <!-- Números de cable -->
+          <g class="num power"><circle cx="215" cy="100" r="12"></circle><text x="215" y="100">1</text></g>
+          <g class="num power"><circle cx="490" cy="100" r="12"></circle><text x="490" y="100">2</text></g>
+          <g class="num aviso"><circle cx="220" cy="405" r="12"></circle><text x="220" y="405">3</text></g>
+          <g class="num gnd"><circle cx="475" cy="470" r="12"></circle><text x="475" y="470">4</text></g>
+        </svg>
+      </div>
+      <figcaption>El voltímetro y el divisor de la batería quedan después de la seta: con la seta apretada marcan 0 V y <code>/base/estado</code> muestra <code>BATERIA_BAJA</code>. Es normal, no frena nada: la lectura vuelve al soltarla.</figcaption>
+    </figure>
+  </section>
+
+  <section aria-labelledby="h-detalle">
+    <h2 id="h-detalle">Paso 2b: bloque B y GPIO 1, borne por borne</h2>
+    <p>Dos conexiones de señal que llegan a la <b>misma fila de borneras</b> de la Freenove (la de abajo, del lado derecho de la S3), pero son cosas distintas y no se tocan entre sí: el <b>bloque B de la seta va al GPIO 47</b> (directo, sin componentes) y la <b>medición de batería va al GPIO 1</b> (por el divisor de 100 k / 30 k de la perforada de abajo). <b>El bloque B nunca va al GPIO 1.</b></p>
+    <div class="legend">
+      <span><i style="background:var(--w-aviso)"></i>aviso de la seta (cable fino)</span>
+      <span><i style="background:var(--w-bat)"></i>medición de batería (cable fino)</span>
+      <span><i style="background:var(--w-gnd)"></i>GND</span>
+      <span><i style="background:var(--w-power)"></i>+12 V</span>
+    </div>
+    <figure>
+      <div class="scroll">
+        <svg viewBox="0 0 1080 720" style="min-width: 980px" role="img" aria-label="Detalle de las dos señales en la fila de borneras de abajo de la Freenove. A la izquierda, la medición de batería: de la bornera +12 V sale un cable fino 5 a la tira +12 V de la perforada de abajo; ahí una resistencia de 100 kilohm en serie y una de 30 kilohm al riel de GND forman el divisor; el punto medio sale por el cable 6 a la bornera 1, y el riel de GND por el cable 7 a la primera bornera GND. A la derecha, el bloque B de la seta: el cable 3 va del tornillo B1 a la bornera 47 y el cable 4 del tornillo B2 a una bornera GND. Debajo, dentro de la S3: el GPIO 1 es la entrada analógica ADC1 canal 0 y el GPIO 47 tiene su pull-up interno a 3,3 voltios.">
+          <!-- Bornera +12 V -->
+          <rect class="box" x="40" y="30" width="300" height="62" rx="6"></rect>
+          <text class="t-title" x="56" y="54">Bornera +12 V del bus</text>
+          <text class="t-sub" x="56" y="74">después de la seta (A) y del selector</text>
+          <rect class="term power" x="115" y="87" width="10" height="10" rx="2"></rect>
+
+          <!-- Perforada de abajo: tira +12 V -->
+          <rect x="40" y="140" width="340" height="230" rx="6" fill="var(--soft)" stroke="var(--muted)" stroke-width="1.2" stroke-dasharray="6 5"></rect>
+          <text class="t-title" x="140" y="162">Perforada de abajo · tira +12 V</text>
+          <text class="t-sub" x="140" y="179">la última tira; ver placa_s3.html</text>
+          <path class="w bat" d="M120 97 V196"></path>
+          <rect class="term bat" x="114" y="190" width="12" height="12" rx="2"></rect>
+          <text class="t-sub" x="134" y="200">entrada · 12,6 V máx.</text>
+          <path class="w bat" d="M120 202 V214"></path>
+          <rect class="res" x="112" y="214" width="16" height="48" rx="2"></rect>
+          <text class="t-title" x="136" y="243">100 kΩ</text>
+          <path class="w bat" d="M120 262 V280"></path>
+          <circle class="dot aviso" cx="120" cy="280" r="4.5" style="fill:var(--w-bat)"></circle>
+          <path class="w bat" d="M120 280 H202"></path>
+          <rect class="term bat" x="196" y="274" width="12" height="12" rx="2"></rect>
+          <text class="t-sub" x="216" y="276">salida · 2,91 V máx.</text>
+          <text class="t-sub" x="216" y="292">(aviso a 10,5 V = 2,42 V)</text>
+          <path class="w bat" d="M120 280 V296"></path>
+          <rect class="res" x="112" y="296" width="16" height="36" rx="2"></rect>
+          <text class="t-title" x="136" y="320">30 kΩ</text>
+          <path class="w gnd" d="M120 332 V350"></path>
+          <path class="w gnd" d="M60 350 H360" stroke-width="5"></path>
+          <text class="t-sub" x="250" y="344">riel de GND</text>
+
+          <!-- Cables del divisor -->
+          <path class="w bat" d="M202 286 V432"></path>
+          <path class="w gnd" d="M70 350 V432"></path>
+
+          <!-- Seta, bloque B -->
+          <rect class="box seta" x="700" y="30" width="340" height="190" rx="6"></rect>
+          <text class="t-title" x="870" y="54" text-anchor="middle">Seta · bloque B (abajo, NC)</text>
+          <text class="t-sub" x="870" y="72" text-anchor="middle">el bloque A (arriba) es de potencia: Paso 2</text>
+          <path d="M774 205 V140 H822 L852 124 M860 140 H950 V205" fill="none" stroke="var(--ink)" stroke-width="2"></path>
+          <path d="M852 132 V148" stroke="var(--ink)" stroke-width="2"></path>
+          <text class="t-sub" x="870" y="176" text-anchor="middle">suelta: cerrado · apretada: abierto</text>
+          <rect class="term aviso" x="768" y="205" width="12" height="12" rx="2"></rect>
+          <text class="t-term" x="786" y="200">B1</text>
+          <rect class="term gnd" x="944" y="205" width="12" height="12" rx="2"></rect>
+          <text class="t-term" x="938" y="200" text-anchor="end">B2</text>
+
+          <!-- Cables de la seta -->
+          <path class="w aviso" d="M774 217 V432"></path>
+          <path class="w gnd" d="M950 217 V432"></path>
+
+          <!-- Fila de borneras de la Freenove -->
+          <rect x="40" y="420" width="1000" height="80" rx="6" fill="var(--soft)" stroke="var(--rule)" stroke-width="1.2"></rect>
+          <rect class="term gnd" x="60" y="432" width="20" height="20" rx="3"></rect>
+          <text class="t-term" x="70" y="486" text-anchor="middle">GND</text>
+          <rect class="term muted" x="104" y="432" width="20" height="20" rx="3"></rect>
+          <text class="t-term" x="114" y="486" text-anchor="middle">TX</text>
+          <rect class="term muted" x="148" y="432" width="20" height="20" rx="3"></rect>
+          <text class="t-term" x="158" y="486" text-anchor="middle">RX</text>
+          <rect class="term bat" x="192" y="432" width="20" height="20" rx="3"></rect>
+          <text class="t-term" x="202" y="486" text-anchor="middle">1</text>
+          <rect class="term muted" x="236" y="432" width="20" height="20" rx="3"></rect>
+          <text class="t-term" x="246" y="486" text-anchor="middle">2</text>
+          <rect class="term muted" x="280" y="432" width="20" height="20" rx="3"></rect>
+          <text class="t-term" x="290" y="486" text-anchor="middle">42</text>
+          <rect class="term muted" x="324" y="432" width="20" height="20" rx="3"></rect>
+          <text class="t-term" x="334" y="486" text-anchor="middle">41</text>
+          <rect class="term muted" x="368" y="432" width="20" height="20" rx="3"></rect>
+          <text class="t-term" x="378" y="486" text-anchor="middle">40</text>
+          <rect class="term muted" x="412" y="432" width="20" height="20" rx="3"></rect>
+          <text class="t-term" x="422" y="486" text-anchor="middle">39</text>
+          <rect class="term muted" x="456" y="432" width="20" height="20" rx="3"></rect>
+          <text class="t-term" x="466" y="486" text-anchor="middle">38</text>
+          <rect class="term muted" x="500" y="432" width="20" height="20" rx="3"></rect>
+          <text class="t-term" x="510" y="486" text-anchor="middle">37</text>
+          <rect class="term muted" x="544" y="432" width="20" height="20" rx="3"></rect>
+          <text class="t-term" x="554" y="486" text-anchor="middle">36</text>
+          <rect class="term muted" x="588" y="432" width="20" height="20" rx="3"></rect>
+          <text class="t-term" x="598" y="486" text-anchor="middle">35</text>
+          <rect class="term muted" x="632" y="432" width="20" height="20" rx="3"></rect>
+          <text class="t-term" x="642" y="486" text-anchor="middle">0</text>
+          <rect class="term muted" x="676" y="432" width="20" height="20" rx="3"></rect>
+          <text class="t-term" x="686" y="486" text-anchor="middle">45</text>
+          <rect class="term muted" x="720" y="432" width="20" height="20" rx="3"></rect>
+          <text class="t-term" x="730" y="486" text-anchor="middle">48</text>
+          <rect class="term aviso" x="764" y="432" width="20" height="20" rx="3"></rect>
+          <text class="t-term" x="774" y="486" text-anchor="middle">47</text>
+          <rect class="term muted" x="808" y="432" width="20" height="20" rx="3"></rect>
+          <text class="t-term" x="818" y="486" text-anchor="middle">21</text>
+          <rect class="term muted" x="852" y="432" width="20" height="20" rx="3"></rect>
+          <text class="t-term" x="862" y="486" text-anchor="middle">20</text>
+          <rect class="term muted" x="896" y="432" width="20" height="20" rx="3"></rect>
+          <text class="t-term" x="906" y="486" text-anchor="middle">19</text>
+          <rect class="term gnd" x="940" y="432" width="20" height="20" rx="3"></rect>
+          <text class="t-term" x="950" y="486" text-anchor="middle">GND</text>
+          <rect class="term muted" x="984" y="432" width="20" height="20" rx="3"></rect>
+          <text class="t-term" x="994" y="486" text-anchor="middle">GND</text>
+          <rect class="hl" x="185" y="425" width="34" height="70" rx="5" stroke="var(--w-bat)"></rect>
+          <rect class="hl" x="757" y="425" width="34" height="70" rx="5" stroke="var(--w-aviso)"></rect>
+
+          <!-- Números de cable -->
+          <g class="num bat"><circle cx="120" cy="120" r="12"></circle><text x="120" y="120">5</text></g>
+          <g class="num bat"><circle cx="202" cy="390" r="12"></circle><text x="202" y="390">6</text></g>
+          <g class="num gnd"><circle cx="70" cy="390" r="12"></circle><text x="70" y="390">7</text></g>
+          <g class="num aviso"><circle cx="774" cy="320" r="12"></circle><text x="774" y="320">3</text></g>
+          <g class="num gnd"><circle cx="950" cy="320" r="12"></circle><text x="950" y="320">4</text></g>
+
+          <!-- Dentro de la S3 -->
+          <rect class="box" x="40" y="540" width="1000" height="160" rx="6" stroke-dasharray="5 4"></rect>
+          <text class="t-title" x="300" y="564">Dentro de la S3 (no se cablea: lo hace el firmware)</text>
+          <path class="w bat" d="M202 500 V596" stroke-dasharray="2 4"></path>
+          <text class="t-title" x="216" y="602">GPIO 1 · ADC1 canal 0</text>
+          <text class="t-sub" x="216" y="620">lee de 0 a 3,3 V · PIN_BATERIA = 1</text>
+          <text class="t-sub" x="216" y="637">con el factor 130 / 30 calcula la tensión de la LiPo</text>
+          <text class="t-sub" x="216" y="654">menos de 10,5 V → BATERIA_BAJA (avisa, no frena)</text>
+          <path class="w aviso" d="M774 500 V682" stroke-dasharray="2 4"></path>
+          <circle class="dot aviso" cx="774" cy="682" r="4"></circle>
+          <path class="w aviso" d="M774 682 H820"></path>
+          <rect class="res" x="820" y="675" width="40" height="14" rx="2"></rect>
+          <path class="w aviso" d="M860 682 H880"></path>
+          <text class="t-term" x="886" y="687">3,3 V</text>
+          <text class="t-sub" x="940" y="687">pull-up interno</text>
+          <text class="t-title" x="790" y="602">GPIO 47 · entrada</text>
+          <text class="t-sub" x="790" y="620">seta suelta: B cerrado → 0 V (LOW)</text>
+          <text class="t-sub" x="790" y="637">apretada o cable cortado → 3,3 V (HIGH)</text>
+          <text class="t-sub" x="790" y="654">→ SETA: EMERGENCIA, EN 38 en 0 V</text>
+        </svg>
+      </div>
+      <figcaption>La fila de borneras está dibujada como se ve en la Freenove: la de abajo, del lado derecho de la S3, de izquierda a derecha. Los cuadros grises son las borneras que no se usan acá (el resto de la S3 está en <code>placa_s3.html</code>). Los cables 3 y 4 van trenzados juntos; el 5, el 6 y el 7 son cortos, de la perforada a la bornera de al lado. Si el riel de GND de la perforada ya llega a la bornera GND, el cable 7 es ese mismo puente.</figcaption>
+    </figure>
+    <div class="cols">
+      <div class="tablewrap"><table>
+        <thead><tr><th>Cable</th><th>Desde</th><th>Hasta</th><th>Tipo</th></tr></thead>
+        <tbody>
+          <tr><td><span class="n aviso">3</span></td><td>Seta <b>B1</b></td><td>Bornera <b>47</b></td><td>Fino, trenzado con el 4</td></tr>
+          <tr><td><span class="n gnd">4</span></td><td>Seta <b>B2</b></td><td>Bornera <b>GND</b></td><td>Fino</td></tr>
+          <tr><td><span class="n bat">5</span></td><td>Bornera <b>+12 V</b> del bus</td><td>Perforada, entrada de la tira +12 V</td><td>Fino (22-26 AWG): pasa 0,1 mA</td></tr>
+          <tr><td><span class="n bat">6</span></td><td>Perforada, salida (punto medio)</td><td>Bornera <b>1</b></td><td>Fino, corto</td></tr>
+          <tr><td><span class="n gnd">7</span></td><td>Riel GND de la perforada</td><td>Bornera <b>GND</b></td><td>Fino, corto</td></tr>
+        </tbody>
+      </table></div>
+      <div>
+        <h3>Medir antes de enchufar a la S3</h3>
+        <ul class="steps">
+          <li><b>Divisor, sin la S3:</b> 130 kΩ de la entrada a GND. Con la LiPo y el selector en ON, en la salida: 2,6-2,9 V. <b>Nunca más de 3,3 V.</b></li>
+          <li><b>Bloque B:</b> continuidad B1-B2 con la seta suelta; abierto apretada. Ningún tornillo del B tiene continuidad con el +12 V.</li>
+          <li><b>Ya enchufado, monitor serie, <code>sens</code>:</b> la batería da la tensión del tester (± 0,2 V) y la seta dice <code>suelta</code> / <code>APRETADA</code>.</li>
+        </ul>
+        <p class="warn"><b>Los dos errores que queman la S3:</b> llevar el cable 5 (12 V) directo a la bornera 1, sin el divisor; o que un cable grueso del bloque A termine en el bloque B. Con la seta apretada, la bornera 1 marca 0 V: es normal.</p>
+      </div>
+    </div>
+  </section>
+
+  <section aria-labelledby="h-tabla">
+    <h2 id="h-tabla">Paso 3: lista de cables (tildalos a medida que los ponés)</h2>
+    <div class="tablewrap"><table>
+      <thead><tr><th></th><th>Cable</th><th>Desde</th><th>Hasta</th><th>Tipo</th></tr></thead>
+      <tbody>
+        <tr><td><input type="checkbox" aria-label="cable 1 puesto"></td><td><span class="n power">1</span></td><td><b>Fusible</b> de 20 A (la salida)</td><td>Seta <b>A1</b> (arriba)</td><td>Grueso, como el del bus (12-14 AWG). Ida y vuelta juntos y cortos.</td></tr>
+        <tr><td><input type="checkbox" aria-label="cable 2 puesto"></td><td><span class="n power">2</span></td><td>Seta <b>A2</b> (arriba)</td><td>Selector WEG, borne <b>3</b></td><td>Grueso, igual que el 1.</td></tr>
+        <tr><td><input type="checkbox" aria-label="cable 3 puesto"></td><td><span class="n aviso">3</span></td><td>Seta <b>B1</b> (abajo a la izquierda)</td><td><b>Bornera 47</b> de la Freenove</td><td>Fino (22-26 AWG). Trenzado con el 4.</td></tr>
+        <tr><td><input type="checkbox" aria-label="cable 4 puesto"></td><td><span class="n gnd">4</span></td><td>Seta <b>B2</b> (abajo a la derecha)</td><td>Cualquier <b>bornera GND</b> de la Freenove</td><td>Fino, trenzado con el 3.</td></tr>
+      </tbody>
+    </table></div>
+    <div class="cols">
+      <div>
+        <h3>Sin componentes</h3>
+        <ul class="steps">
+          <li>La seta no lleva capacitor: el pull-up interno alcanza. <b>Si aparecen paradas por <code>SETA</code> sin tocarla</b> (ruido del cable largo), poné un 100 nF de la bornera 47 a GND.</li>
+          <li>El <b>10 kΩ de la tira EN-T</b> sigue haciendo falta, pero ya no tiene que ver con la seta: mantiene apagados los IBT-2 de tracción mientras la S3 arranca o se flashea. La tira EN-T va con un cable corto a la bornera 38, como las demás.</li>
+        </ul>
+      </div>
+      <div>
+        <h3>Errores que hay que evitar</h3>
+        <ul class="steps">
+          <li><b>12 V en el bloque B:</b> entran al GPIO 47 y queman la S3. Marcá los cables gruesos y no los lleves al bloque de abajo.</li>
+          <li><b>La seta antes del fusible:</b> el fusible va primero, pegado al XT60. Todo cable antes del fusible queda sin protección.</li>
+          <li><b>La seta en el negativo:</b> el GND de los motores está unido al de las ESP32; si se corta el negativo, la corriente busca volver por los cables de señal. Siempre en el +.</li>
+          <li><b>Cable fino en el bloque A:</b> por ahí pasa la corriente de todos los motores.</li>
+          <li><b>Usarla como interruptor de todos los días:</b> el bloque es para alterna (<code>10(6)A 400V~</code>) y cada corte con carga lo gasta. Una NC soldada no corta y no te avisa. Para prender y apagar está el selector, con los motores quietos.</li>
+        </ul>
+      </div>
+    </div>
+  </section>
+
+  <section aria-labelledby="h-sw">
+    <h2 id="h-sw">Lo que pasa después, sin cables (la parte de la Pi)</h2>
+    <p>Los motores ya están sin tensión por el bloque A. Lo que sigue sirve para que <b>nada arranque solo al soltar la seta</b>, y viaja por los USB que la Pi ya tiene con las dos ESP32.</p>
+    <div class="flow">
+      <div><b>La S3 lee el 47 en HIGH</b><span>Pasa a EMERGENCIA y pone el GPIO 38 (EN de la tracción) en 0 V. Al soltar la seta las ruedas siguen apagadas hasta <code>r</code> y <code>armar</code>.</span></div>
+      <div><span class="via">USB · micro-ROS</span><b>La Pi recibe <code>/base/estado</code> con <code>SETA</code></b><span>2 veces por segundo, mientras la seta siga apretada.</span></div>
+      <div><b><code>mision</code> manda <code>desarmar</code></b><span>Por <code>/brazo/comando</code>, y la FSM queda en FALLA. No se rearma sola.</span></div>
+      <div><span class="via">USB · micro-ROS</span><b>La WROOM se desarma</b><span>GPIO 23 (EN de J1, J2 y J3) en 0 V. Sin esto, al volver los 12 V el brazo correría a recuperar el error que acumuló mientras J2 y J3 caían.</span></div>
+    </div>
+    <p class="warn"><b>Sin <code>mision</code> corriendo, nadie desarma el brazo.</b> Si estás probando a mano, desarmalo vos antes de soltar la seta: <code>ros2 topic pub --once /brazo/comando std_msgs/msg/String "data: desarmar"</code></p>
+  </section>
+
+  <div class="cols">
+    <section aria-labelledby="h-estados">
+      <h2 id="h-estados">Qué medir en cada caso</h2>
+      <div class="tablewrap"><table>
+        <thead><tr><th>Situación</th><th>Bornera +12 V</th><th>Bornera 47</th><th>Qué pasa</th></tr></thead>
+        <tbody>
+          <tr><td>Seta suelta, selector ON</td><td class="m">LiPo (≈ 11-12,6 V)</td><td class="m">0 V</td><td>todo normal</td></tr>
+          <tr><td><b>Seta apretada</b></td><td class="m">0 V</td><td class="m">3,3 V</td><td>motores y servos sin tensión; S3 en EMERGENCIA</td></tr>
+          <tr><td>Cable 1 o 2 cortado</td><td class="m">0 V</td><td class="m">0 V</td><td>sin motores (falla segura)</td></tr>
+          <tr><td>Cable 3 o 4 cortado</td><td class="m">LiPo</td><td class="m">3,3 V</td><td>S3 en EMERGENCIA: tracción apagada (falla segura)</td></tr>
+        </tbody>
+      </table></div>
+    </section>
+
+    <section aria-labelledby="h-prueba">
+      <h2 id="h-prueba">Paso 4: probar, en este orden</h2>
+      <ul class="check">
+        <li><input type="checkbox" aria-label="hecho"><span><b>Sin nada conectado:</b> tester en continuidad, A1-A2 y B1-B2 pitan con la seta suelta y no pitan apretada; entre A y B, nunca.</span></li>
+        <li><input type="checkbox" aria-label="hecho"><span><b>Sin la LiPo:</b> selector en ON, continuidad del + del XT60 a la bornera +12 V. Apretar la seta: abierto.</span></li>
+        <li><input type="checkbox" aria-label="hecho"><span><b>La S3 sola por USB</b>, monitor serie, <code>sens</code>: con la seta suelta dice <code>seta: suelta</code>; apretada, <code>APRETADA</code>.</span></li>
+        <li><input type="checkbox" aria-label="hecho"><span><b>Con la LiPo, selector en ON:</b> el voltímetro marca la batería. Apretar la seta: se apaga y la bornera +12 V da 0 V.</span></li>
+        <li><input type="checkbox" aria-label="hecho"><span><b>Ruedas en el aire</b>, <code>armar</code> y velocidad baja: apretar la seta, las ruedas se sueltan. Soltarla: no arrancan solas. Volver con <code>r</code> y <code>armar</code>.</span></li>
+        <li><input type="checkbox" aria-label="hecho"><span><b>Brazo, con <code>mision</code> corriendo:</b> apretar la seta, <code>mision</code> pasa a FALLA y el brazo queda desarmado. Al soltarla, el brazo no se mueve.</span></li>
+      </ul>
+    </section>
+  </div>
+
+  <section aria-labelledby="h-sin">
+    <h2 id="h-sin">Si todavía no ponés la seta (prueba integrada)</h2>
+    <ul class="steps">
+      <li>Un cable grueso del fusible directo al borne 3 del selector, en lugar de los cables 1 y 2.</li>
+      <li>Un puente de la bornera 47 a GND; si no, la S3 queda en EMERGENCIA y no arma.</li>
+      <li>Sin seta no hay parada de emergencia: alguien con la mano en el selector. Sacar los dos puentes cuando se ponga la seta.</li>
+    </ul>
+  </section>
+
+  <footer>Actualizado el 19/10/2026: la seta pasa a ir entre el fusible y el selector (decisión del grupo). 10/10: la seta corta el + del bus de 12 V (decisión del grupo; antes cortaba el EN de la tracción). Fuentes: <code>CONEXIONES.md</code> v0.7, <code>potencia.html</code>, <code>placa_s3.html</code>, <code>firmware/base/include/pins.h</code> (seta en el 47, EN en el 38) y <code>mision/fsm.py</code>. Foto: <code>docs/fotos/potencia/hongo_atras.jpg</code>.</footer>
+</div>

@@ -1,0 +1,488 @@
+<!doctype html>
+<meta charset="utf-8">
+<title>Placa de la ESP32-S3</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=IBM+Plex+Mono:wght@400;500&family=IBM+Plex+Sans+Condensed:wght@500;600&family=IBM+Plex+Sans:wght@400;500;600&display=swap">
+<style>
+  /* Plano de taller: tabla de borneras de la placa de expansión arriba; debajo, la perforada de componentes
+     dibujada a escala (1 agujero = 2,54 mm) como una tira por señal. Misma paleta que conexiones.html. */
+  :root {
+    --paper: #f2f5f3; --card: #ffffff; --ink: #17231f; --muted: #56655f; --rule: #c3cfca; --soft: #e4ebe7;
+    --w-power: #c2362c; --w-supply: #cf7a12; --w-v33: #0f7f86; --w-data: #2a66ad; --w-gpio: #237a4f;
+    --w-analog: #a8740a; --w-safety: #8646b8; --w-gnd: #3b4843;
+    --pcb: #f3ecd9; --pcb-edge: #b9a77c; --hole: #b3a27a; --res: #d8c9a0;
+    --sans: "IBM Plex Sans", "Segoe UI", system-ui, sans-serif;
+    --cond: "IBM Plex Sans Condensed", "Arial Narrow", "IBM Plex Sans", system-ui, sans-serif;
+    --mono: "IBM Plex Mono", ui-monospace, "SFMono-Regular", Menlo, monospace;
+  }
+  body { background: var(--paper); color: var(--ink); font-family: var(--sans); font-size: 15px; line-height: 1.55; }
+  .page { max-width: 1240px; margin: 0 auto; padding-inline: 20px; padding-block: 28px 56px; display: grid; gap: 40px; }
+  header { display: grid; gap: 10px; }
+  .eyebrow { font-family: var(--mono); font-size: 12px; letter-spacing: .06em; text-transform: uppercase; color: var(--muted); }
+  h1 { font-family: var(--cond); font-weight: 600; font-size: clamp(28px, 4vw, 40px); line-height: 1.1; margin: 0; text-wrap: balance; }
+  h2 { font-family: var(--cond); font-weight: 600; font-size: 22px; margin: 0; text-wrap: balance; }
+  p { margin: 0; max-width: 72ch; }
+  .lede { color: var(--muted); }
+  code, .mono { font-family: var(--mono); font-size: .9em; }
+  section { display: grid; gap: 14px; }
+  figure { margin: 0; display: grid; gap: 10px; }
+  .scroll { overflow-x: auto; background: var(--card); border: 1px solid var(--rule); border-radius: 6px; }
+  .scroll svg { display: block; min-width: 760px; width: 100%; max-width: 900px; height: auto; margin: 0 auto; }
+  figcaption { color: var(--muted); font-size: 13.5px; max-width: 90ch; }
+  .grid2 { display: grid; grid-template-columns: repeat(auto-fit, minmax(min(100%, 480px), 1fr)); gap: 20px; align-items: start; }
+  .card { background: var(--card); border: 1px solid var(--rule); border-radius: 6px; padding: 16px; display: grid; gap: 10px; min-width: 0; }
+  .tablewrap { overflow-x: auto; }
+  table { border-collapse: collapse; width: 100%; font-size: 13.5px; }
+  th, td { text-align: left; padding: 6px 8px; border-bottom: 1px solid var(--soft); vertical-align: top; }
+  th { font: 600 11.5px var(--sans); letter-spacing: .05em; text-transform: uppercase; color: var(--muted); border-bottom-color: var(--rule); }
+  td.m { font-family: var(--mono); white-space: nowrap; font-variant-numeric: tabular-nums; }
+  td .tag { display: inline-block; width: 8px; height: 8px; border-radius: 50%; margin-right: 7px; vertical-align: 1px; }
+  .via { display: inline-block; font: 500 12px var(--sans); padding: 1px 8px; border-radius: 999px; border: 1px solid var(--rule); white-space: nowrap; }
+  .via.perf { border-color: var(--w-analog); color: var(--w-analog); }
+  ul.lista { margin: 0; padding-left: 1.2em; display: grid; gap: 6px; }
+  ol.pasos { margin: 0; padding-left: 1.4em; display: grid; gap: 8px; max-width: 80ch; }
+  b { font-weight: 600; }
+  #perf text { font-family: var(--sans); fill: var(--ink); }
+  #perf .in { font-size: 12px; font-weight: 600; font-family: var(--cond); }
+  #perf .sub { font-size: 10px; fill: var(--muted); }
+  #perf .out { font-family: var(--mono); font-size: 11px; }
+  #perf .val { font-family: var(--mono); font-size: 9px; fill: var(--muted); }
+  #perf .rail { font-family: var(--mono); font-size: 9px; fill: var(--muted); }
+  .w { fill: none; stroke-width: 2.4; stroke-linecap: round; }
+  footer { color: var(--muted); font-size: 13px; border-top: 1px solid var(--rule); padding-top: 14px; }
+
+  /* Vista de cableado (siempre en blanco) */
+  .cb-wrap { background: #ffffff; border: 1px solid var(--rule); border-radius: 6px; overflow-x: auto; }
+  .cb-wrap svg { display: block; min-width: 1000px; width: 100%; height: auto; }
+  #cb text { font-family: var(--sans); }
+  #cb .cb-title { font: 600 14px var(--cond); fill: #17231f; }
+  #cb .cb-sub { font-size: 11px; fill: #56655f; }
+  #cb .cb-pn { font: 500 11.5px var(--mono); fill: #17231f; }
+  #cb .cb-col, #cb .cb-note { font-size: 10.5px; fill: #7a8783; font-style: italic; }
+  #cb .cb-tag { font: 600 10.5px var(--mono); fill: #ffffff; }
+  #cb .cb-val { font: 500 10px var(--mono); fill: #4a3d14; }
+  #cb .cb-pin { font: 600 10.5px var(--mono); fill: #7a8783; }
+  #cb .cb-pin.on { fill: #ffffff; }
+  #cb .cb-silk { font: 9px var(--mono); fill: #cfd8d8; }
+  #cb .cb-chip { font: 600 10.5px var(--cond); fill: #2b3238; }
+  #cb .cb-chip2 { font-size: 10.5px; fill: #4b555d; }
+  #cb .cb-usb { font: 500 11px var(--mono); fill: #56655f; }
+  #cb [data-g] { transition: opacity .15s; }
+  #cb .dim { opacity: .1; }
+  #cb .cb-lugar { font: italic 600 11px var(--sans); fill: #8a5a00; }
+  #cb .cb-blk { cursor: pointer; }
+  @media (prefers-reduced-motion: reduce) { #cb [data-g] { transition: none; } }
+  .cb-filtros { display: flex; flex-wrap: wrap; gap: 8px; }
+  .cb-btn { display: inline-flex; gap: 8px; align-items: center; border: 1px solid var(--rule); background: #ffffff; color: var(--ink);
+            border-radius: 999px; padding: 5px 13px; font: 500 13px var(--sans); cursor: pointer; }
+  .cb-btn i { width: 18px; height: 4px; border-radius: 2px; display: inline-block; }
+  .cb-btn[aria-pressed="true"] { border-color: var(--ink); box-shadow: inset 0 0 0 1px var(--ink); }
+  .cb-btn:focus-visible { outline: 2px solid #1565c0; outline-offset: 2px; }
+  .cb-leer { display: grid; grid-template-columns: repeat(auto-fit, minmax(min(100%, 280px), 1fr)); gap: 10px 24px; font-size: 13.5px; color: var(--muted); }
+  #perf2 text { font-family: var(--sans); }
+  #perf2 .pf-silk { font: 500 12px var(--mono); fill: #cfd8d8; }
+  #perf2 .pf-silk2 { font: 600 14px var(--cond); fill: #e9efe9; }
+  #perf2 .pf-mod { font: 600 12px var(--cond); fill: #2b3238; }
+  #perf2 .pf-mod2 { font-size: 10.5px; fill: #4b555d; }
+  #perf2 .pf-term { font: 600 11px var(--mono); fill: #ffffff; }
+  #perf2 .pf-val { font: 500 11px var(--mono); fill: #4a3d14; }
+  #perf2 .pf-in { font: 600 12px var(--cond); }
+  #perf2 .pf-tit { font: 600 13px var(--cond); fill: #56655f; }
+</style>
+
+<div class="page">
+  <header>
+    <div class="eyebrow">Grupo 2 · Arturito R2D2 · conexionado v0.6 · base</div>
+    <h1>Placa de la ESP32-S3 (base)</h1>
+    <p class="lede">La S3 va sobre su placa de expansión Freenove, que ya trae una bornera de tornillo y una tira G-V-S (GND, V, señal) por cada pin. Lo que no trae son las resistencias que sí hacen falta: los divisores de los ECHO, los 20 k de los encoders (salen a 5 V), el pull-down del EN y el divisor de batería. Esas van en dos perforadas chicas, una pegada a cada fila de borneras, por las que pasan esas señales antes de llegar a su bornera. <b>Sin capacitores</b>: bumpers y seta van directo a su bornera con el pull-up interno. Lo demás también va directo. Pines de <code>firmware/base/include/pins.h</code>.</p>
+  </header>
+
+  <section aria-labelledby="h-cb">
+    <h2 id="h-cb">Cómo se conecta todo</h2>
+    <p class="lede">La S3 dibujada como queda montada en la Freenove: cada pin es una bornera con el mismo nombre. Tocá un grupo o un periférico para ver solo sus cables.</p>
+    <div class="cb-filtros" id="cb-f" role="group" aria-label="Mostrar solo un grupo de cables"></div>
+    <div class="cb-wrap"><svg id="cb" role="img" aria-label="Cableado de la ESP32-S3: los periféricos a los costados y un cable de color de cada uno a su pin."></svg></div>
+    <div class="cb-leer">
+      <p><b>Cada cable de color</b> va del pin del periférico (a los costados) al pin de la ESP32 (en el centro).</p>
+      <p><b>Las etiquetas 5V, GND, 3V3</b> no son cables dibujados: van a cualquier bornera con ese nombre. Todos los GND están unidos.</p>
+      <p><b>"1 kΩ en serie"</b>: la resistencia va en el medio del cable. <b>Resistencia con el símbolo de tierra</b> (por ejemplo "2 kΩ a GND"): de ese cable sale esa resistencia a GND. <b>"↳ perf. …"</b> debajo del pin dice en qué perforada y en qué tira van sus resistencias (ver "Cómo va montado").</p>
+    </div>
+  </section>
+
+  <section aria-labelledby="h-born">
+    <h2 id="h-born">Qué va a cada bornera</h2>
+    <p class="lede">Una fila por bornera usada. "Directo" es del periférico a la bornera; "por la perforada" es del periférico a la entrada de su tira y de la salida a la bornera.</p>
+    <div class="card"><div class="tablewrap"><table>
+      <thead><tr><th>Bornera</th><th>Se conecta</th><th>Cómo</th></tr></thead>
+      <tbody id="born"></tbody>
+    </table></div></div>
+  </section>
+
+  <section aria-labelledby="h-perf">
+    <h2 id="h-perf">Cómo va montado: la Freenove y las dos perforadas</h2>
+    <p class="lede">Vista desde arriba, como en la foto: la S3 enchufada en la Freenove, con el USB a la izquierda. Las resistencias van en dos perforadas chicas, una pegada a cada fila de borneras: la de arriba con los ECHO y los encoders, la de abajo con el EN y la batería. Cada tira de la perforada está en la misma columna que su bornera: el cable del periférico entra por arriba (o por abajo) de la tira, pasa por sus componentes y un cable corto la lleva a la bornera.</p>
+    <figure>
+      <div class="cb-wrap"><svg id="perf2" role="img" aria-label="La Freenove con la S3 encima y dos perforadas de componentes, una sobre cada fila de borneras; cada tira de la perforada se conecta con un cable corto a la bornera de su misma columna."></svg></div>
+      <figcaption>Cuadrito de color = pin de la perforada (ahí se enchufa o suelda el cable). Línea negra = GND: cada perforada tiene un riel de GND en el borde que llega a una bornera GND. Las borneras con borde de color reciben un cable <b>directo</b>, sin pasar por la perforada (IBT-2, IMU, TRIG, bumpers, seta, reserva, 5V y 3V3): están en "Cómo se conecta todo". La tira de la batería (punteada en rojo) queda sola, lejos de las otras. Las borneras reales están más juntas que los agujeros de la perforada: los cables cortos se abren un poco hacia los costados.</figcaption>
+    </figure>
+  </section>
+
+  <section aria-labelledby="h-imu">
+    <h2 id="h-imu">IMU: dónde va y cómo se fija</h2>
+    <div class="grid2">
+      <figure class="card">
+        <img src="fotos/IMU/IMU.jpeg" alt="Módulo GY-9250/6500: fila de 10 pines a la izquierda (VCC, GND, SCL, SDA, EDA, ECL, AD0, INT, NCS, FSYNC), dos agujeros de montaje a la derecha y el dibujo de los ejes X a la derecha e Y hacia VCC" loading="lazy" style="max-width:100%;max-height:420px;object-fit:contain;justify-self:center">
+        <figcaption>Nuestro módulo, un GY-9250/6500 con un MPU-6500 (sin magnetómetro). Trae su propio regulador y resistencias de subida en SDA y SCL.</figcaption>
+      </figure>
+      <div class="card"><ul class="lista">
+        <li><b>Dónde:</b> plana sobre el piso de la caja, en el medio del eje de tracción (atrás), cerca de la S3 y lejos de los IBT-2 y de los cables de los motores.</li>
+        <li><b>Orientación:</b> componentes para arriba y la <b>flecha X apuntando al frente</b> (la parte ancha). Así la Y queda hacia la izquierda (la punta de VCC del lado izquierdo) y la Z para arriba, como suponen el firmware (inclinación con <code>atan2(acc.y, acc.z)</code>) y ROS (rumbo con el giro en Z, <code>imu_link</code>). La fila de pines mira hacia atrás.</li>
+        <li><b>Fijación:</b> 2 tornillos M3 por los agujeros del módulo, con separadores si hay. Si no, cinta doble faz de espuma debajo de todo el módulo, que además amortigua la vibración. Que no baile: un módulo flojo da vuelcos falsos.</li>
+        <li><b>Cables:</b> 4 hilos cortos (menos de 30 cm) y trenzados, directo a las borneras: VCC a <b>3V3</b>, GND, SDA al <b>8</b> y SCL al <b>9</b>.</li>
+        <li><b>Sin conectar:</b> AD0 (suelto da la dirección 0x68, la del firmware), NCS (suelto queda en I²C), INT, FSYNC, EDA y ECL.</li>
+        <li><b>Al usarla:</b> el robot quieto al arrancar, porque ahí calibra el sesgo del giróscopo. Inclinarlo a mano y ver que el roll y el pitch respondan con el signo correcto.</li>
+      </ul></div>
+    </div>
+  </section>
+
+  <section class="grid2">
+    <div class="card"><h2>Materiales</h2><ul class="lista"><li>Dos tiras de perforada de unos 9 × 3 cm (10 filas), o una de 9 × 15 cm cortada</li><li>Tira de pines macho de 1 × 40 (entradas y salidas, un pin por tira) y cables Dupont hembra</li><li>Resistencias de 1/4 W: 3 × 1 k, 3 × 2 k, 4 × 20 k, 1 × 10 k, 1 × 100 k y 1 × 30 k (14 en total)</li><li>Sin capacitores. Si un bumper o la seta disparan sin tocarlos, 100 nF de su bornera a GND; si la lectura de batería salta, 100 nF del GPIO 1 a GND</li><li>Opcional: 10 k de pull-up a 3,3 V en la bornera, solo si la prueba de los LEDs falla (ver al lado)</li><li>Un cable de GND de cada perforada a una bornera GND de la Freenove</li></ul></div>
+    <div class="card"><h2>Antes de enchufar</h2><ul class="lista"><li><b>Medí la tira roja (V) de la Freenove, con el jack alimentado.</b> Si da 5 V, cada HC-SR04 se enchufa en la tira G-V-S de su TRIG (10, 41, 42) con un cable de 3 hilos y solo el ECHO va aparte a la perforada. Lo mismo con los encoders, en la tira de su pin A. Si da 3,3 V, el VCC de los HC-SR04 y de los encoders va a la bornera 5V.</li><li><b>Probá los LEDs de los pines.</b> La Freenove tiene un LED por GPIO. Cargá un sketch que ponga el 14, 21, 39 y 47 como entrada con pull-up, sin nada conectado, y medí: si alguno da menos de 2,5 V, el LED carga el pin y hay que poner un 10 k de esa bornera a 3,3 V (o sacar el LED).</li><li>La S3 se comunica con la Pi por el USB nativo (<code>/dev/ttyACM0</code>), pero <b>el USB no alimenta la tira de 5 V ni la "V" de las G-V-S</b>: salen del regulador de la Freenove (medido el 20/10: sin el jack, 0,5-2,3 V flotantes). El jack de 7-12 V va con un plug desde la bornera +12 V. Con la seta o el selector en OFF se apagan los encoders y la lógica de los IBT-2.</li><li>No conectar nada a 0, 3, 45 y 46 (arranque), 19/20 (USB), 35-37 (PSRAM) ni TX/RX.</li><li>La Freenove no lleva los 12 V de los motores: al IBT-2 solo van PWM, EN, 5 V y GND. La potencia va de la barra de borneras a B+/B− del IBT-2.</li></ul></div>
+  </section>
+
+  <section aria-labelledby="h-pasos">
+    <h2 id="h-pasos">Armado y prueba, en este orden</h2>
+    <ol class="pasos"><li><b>Riel</b> de GND de cada perforada, con alambre desnudo por abajo.</li><li><b>Pines y componentes</b> de cada tira, como en el dibujo. La tira de la batería, la última.</li><li><b>Con el tester, sin conectar nada:</b> que ninguna tira toque un riel, salvo a través de su componente. En la de la batería: 130 k de la entrada a GND.</li><li><b>La perforada sola, con una fuente:</b> 5 V en la entrada de un ECHO dan ~3,3 V a la salida; 12 V en la de la batería dan ~2,77 V (12,6 V, la LiPo cargada: 2,91 V).</li><li><b>La S3 sola por USB</b>, en la Freenove: el GPIO 38 en 0 V al arrancar y al flashear, y la prueba de los LEDs.</li><li><b>Encoders:</b> enchufar uno, girar la rueda a mano y medir que A y B no pasen de 3,3 V en la bornera.</li><li><b>Periféricos de a uno</b>, mirando que cada uno aparezca en <code>/base/estado</code> antes del siguiente. La batería, al final. La primera prueba de motores, con las ruedas en el aire.</li></ol>
+  </section>
+
+  <footer>Fuente de verdad: <span class="mono">firmware/base/include/pins.h</span> y <span class="mono">docs/CONEXIONES.md</span> (v0.6). Foto de la S3 con la Freenove en <span class="mono">docs/fotos/esp32 s3 wroom/</span>.</footer>
+</div>
+
+<script>
+(function () {
+  var D = {"born": [["4 · 5", "IBT-2 izq.: RPWM · LPWM", "directo"], ["6 · 7", "IBT-2 der.: RPWM · LPWM", "directo"], ["38", "R_EN + L_EN de los dos IBT-2, todos unidos en un solo nodo (tira EN-T)", "por la perforada (10 k a GND)"], ["15 · 16", "Encoder izq.: A (amarillo) · B (blanco)", "por la perforada (20 k a GND)"], ["17 · 18", "Encoder der.: A · B", "por la perforada (20 k a GND)"], ["8 · 9", "SDA · SCL de la IMU", "directo", "data"], ["10 · 41 · 42", "TRIG del HC-SR04 frente · esq. izq. · esq. der.", "directo"], ["11 · 12 · 13", "ECHO del frente · esq. izq. · esq. der.", "por la perforada (divisor 1 k / 2 k)"], ["14 · 21 · 39", "Bumpers frente · izq. · der. (NA; el común a GND)", "directo"], ["47", "Bloque B de la seta, NC (el otro lado a GND); el bloque A corta el + de los 12 V", "directo", "safety"], ["40", "Libre: 4.º bumper si la cátedra lo pide", "directo", "res"], ["1", "LiPo 3S, +12 V (después del selector)", "por la perforada (100 k / 30 k)", "analog"], ["5V", "VCC de los 2 IBT-2, de los 2 encoders (azul) y de los 3 HC-SR04", "directo o por la tira roja", "v5"], ["3V3", "VCC de la IMU", "directo", "v33"], ["GND", "GND de todo lo anterior, de los bumpers y la seta y de las perforadas", "directo", "gnd"], ["USB nativo", "A la Pi (micro-ROS, /dev/ttyACM0); también alimenta la S3", "cable USB-C", "v5"]]};
+  var NS = 'http://www.w3.org/2000/svg';
+  var COL = { gpio: 'var(--w-gpio)', data: 'var(--w-data)', analog: 'var(--w-analog)', safety: 'var(--w-safety)',
+              power: 'var(--w-power)', gnd: 'var(--w-gnd)', v33: 'var(--w-v33)', v5: 'var(--w-supply)', res: 'var(--muted)' };
+
+  // ---- Tabla de borneras ----
+  var tb = document.getElementById('born');
+  D.born.forEach(function (r) {
+    var tr = document.createElement('tr');
+    var a = document.createElement('td'); a.className = 'm';
+    a.innerHTML = '<span class="tag" style="background:' + COL[r[3] || 'gpio'] + '"></span>' + r[0];
+    var b = document.createElement('td'); b.textContent = r[1];
+    var c = document.createElement('td');
+    var perf = /perforada/.test(r[2]);
+    c.innerHTML = '<span class="via' + (perf ? ' perf' : '') + '">' + r[2] + '</span>';
+    tr.appendChild(a); tr.appendChild(b); tr.appendChild(c); tb.appendChild(tr);
+  });
+
+})();
+</script>
+
+<script>
+// Vista de cableado: la ESP32 en el centro, cada periférico a un costado y un cable de color de cada pin del
+// periférico al pin de la ESP32. Alimentación como etiquetas (5V, GND, 3V3, 6V), no como cables.
+function cableado(svg, filtros, D) {
+  var NS = 'http://www.w3.org/2000/svg';
+  function el(t, a, p, x) { var e = document.createElementNS(NS, t); for (var k in a) e.setAttribute(k, a[k]); if (x != null) e.textContent = x; if (p) p.appendChild(e); return e; }
+  var W = 1300, cx = W / 2, BW = 190, bx1 = cx - BW / 2, bx2 = cx + BW / 2, CHW = 66;
+  var chL = bx1 - 6 - CHW, chR = bx2 + 6 + CHW;            // extremo exterior de las etiquetas de pin
+  var BLW = 210, stubL = 20 + BLW, wireL = stubL + 130;     // bloque izq.: 20..230; tramo con componentes hasta 360
+  var stubR = W - 20 - BLW, wireR = stubR - 130;
+  var ROW = 26, HEAD = 42, y0 = D.y0, pad = 44, n = Math.max(D.left.length, D.right.length);
+  var yb = y0 + pad * 2 + (n - 1) * D.pitch;
+  function pinY(i) { return y0 + pad + i * D.pitch; }
+  var PWR = { '5V': '#d32f2f', 'GND': '#263238', '3V3': '#ef6c00', '6V': '#ad1457' };
+  var PIN = {};
+  D.left.forEach(function (l, i) { if (!PIN[l]) PIN[l] = { s: 'L', i: i, y: pinY(i) }; });
+  D.right.forEach(function (l, i) { if (!PIN[l]) PIN[l] = { s: 'R', i: i, y: pinY(i) }; });
+  var GRP = {}; D.groups.forEach(function (g) { GRP[g.id] = g; });
+  var usado = {};
+  D.blocks.forEach(function (b) { b.pins.forEach(function (p) { if (p.to) usado[p.to] = b.g; }); });
+
+  // Alto de cada fila de pin: las que llevan una resistencia a GND dejan lugar para dibujarla debajo del cable
+  function altoFila(p) { return p.shunt ? ROW + 30 : p.lugar ? ROW + 14 : ROW; }
+  function desde(b, k) { var a = 0; for (var i = 0; i < k; i++) a += altoFila(b.pins[i]); return a; }
+  // ---- Ubicación de los bloques ----
+  ['L', 'R'].forEach(function (s) {
+    var bs = D.blocks.filter(function (b) { return b.side === s; });
+    bs.forEach(function (b) {
+      b.h = HEAD + desde(b, b.pins.length) + 8;
+      var ys = b.pins.filter(function (p) { return p.to && PIN[p.to].s === s; }).map(function (p) { return PIN[p.to].y; });
+      if (!ys.length) ys = b.pins.filter(function (p) { return p.to; }).map(function (p) { return PIN[p.to].y; });
+      var m = ys.reduce(function (a, c) { return a + c; }, 0) / ys.length;
+      b.want = m - HEAD - desde(b, b.pins.length) / 2;
+    });
+    bs.sort(function (a, c) { return a.want - c.want; });
+    var prev = 16;
+    bs.forEach(function (b) { b.y = Math.max(b.want, prev); prev = b.y + b.h + 18; });
+  });
+  var H = Math.max(yb + 120, Math.max.apply(0, D.blocks.map(function (b) { return b.y + b.h; })) + 40);
+  svg.setAttribute('viewBox', '0 0 ' + W + ' ' + H);
+
+  var gWires = el('g', {}, svg), gBoard = el('g', {}, svg), gBlocks = el('g', {}, svg);
+
+  // ---- ESP32 ----
+  el('rect', { x: bx1, y: y0, width: BW, height: yb - y0, rx: 12, fill: '#1e2b2b' }, gBoard);
+  [[bx1 + 14, y0 + 14], [bx2 - 14, y0 + 14], [bx1 + 14, yb - 14], [bx2 - 14, yb - 14]].forEach(function (p) {
+    el('circle', { cx: p[0], cy: p[1], r: 7, fill: '#ffffff', stroke: '#9aa5a5', 'stroke-width': 2 }, gBoard);
+  });
+  var modTop = D.usb === 'bottom';
+  var mh = (yb - y0) * 0.36, my = modTop ? y0 + 26 : yb - 26 - mh;
+  el('rect', { x: bx1 + 46, y: my, width: BW - 92, height: mh, rx: 4, fill: '#c9ced3', stroke: '#9aa1a8' }, gBoard);
+  el('text', { x: cx, y: my + mh / 2 - 6, 'text-anchor': 'middle', class: 'cb-chip' }, gBoard, D.modulo);
+  el('text', { x: cx, y: my + mh / 2 + 12, 'text-anchor': 'middle', class: 'cb-chip2' }, gBoard, D.placa);
+  var uy = modTop ? yb - 6 : y0 - 18;
+  (D.usbs || [cx]).forEach(function (ux) {
+    el('rect', { x: ux - 22, y: uy, width: 44, height: 24, rx: 5, fill: '#b9bfc4', stroke: '#7d858c' }, gBoard);
+  });
+  el('text', { x: cx, y: modTop ? yb + 38 : y0 - 28, 'text-anchor': 'middle', class: 'cb-usb' }, gBoard, D.usbTxt);
+  function pinRow(list, s) {
+    list.forEach(function (l, i) {
+      var y = pinY(i), px = s === 'L' ? bx1 + 14 : bx2 - 14, g = usado[l], pw = PWR[l === 'VIN' ? '5V' : l];
+      var grp = el('g', { 'data-g': g || '' }, gBoard);
+      el('circle', { cx: px, cy: y, r: 5.5, fill: '#d9b44a', stroke: '#8a6d1d' }, grp);
+      el('text', { x: s === 'L' ? px + 12 : px - 12, y: y + 4, 'text-anchor': s === 'L' ? 'start' : 'end', class: 'cb-silk' }, grp, l);
+      var x = s === 'L' ? chL : bx2 + 6, fill = g ? GRP[g].color : pw || '#eef1f0';
+      el('line', { x1: s === 'L' ? bx1 - 6 : bx2, y1: y, x2: s === 'L' ? bx1 : bx2 + 6, y2: y, stroke: '#9aa5a5', 'stroke-width': 2 }, grp);
+      el('rect', { x: x, y: y - 10, width: CHW, height: 20, rx: 5, fill: fill, stroke: g || pw ? 'none' : '#c5cdca' }, grp);
+      var txt = /^\d+$/.test(l) ? 'GPIO ' + l : l;
+      el('text', { x: x + CHW / 2, y: y + 4.5, 'text-anchor': 'middle', class: g || pw ? 'cb-pin on' : 'cb-pin' }, grp, txt);
+    });
+  }
+  pinRow(D.left, 'L'); pinRow(D.right, 'R');
+
+  // ---- Bloques y cables ----
+  function rpath(pts, r) {
+    var d = 'M' + pts[0][0] + ',' + pts[0][1];
+    for (var k = 1; k < pts.length - 1; k++) {
+      var a = pts[k - 1], b = pts[k], c = pts[k + 1];
+      var l1 = Math.hypot(b[0] - a[0], b[1] - a[1]), l2 = Math.hypot(c[0] - b[0], c[1] - b[1]), rr = Math.min(r, l1 / 2, l2 / 2);
+      var p1 = [b[0] - (b[0] - a[0]) / l1 * rr, b[1] - (b[1] - a[1]) / l1 * rr], p2 = [b[0] + (c[0] - b[0]) / l2 * rr, b[1] + (c[1] - b[1]) / l2 * rr];
+      d += ' L' + p1[0] + ',' + p1[1] + ' Q' + b[0] + ',' + b[1] + ' ' + p2[0] + ',' + p2[1];
+    }
+    var z = pts[pts.length - 1];
+    return d + ' L' + z[0] + ',' + z[1];
+  }
+  var cruces = { top: 0, bottom: 0 };
+  D.blocks.forEach(function (b) {
+    var g = GRP[b.g], L = b.side === 'L', bx = L ? 20 : stubR;
+    var gb = el('g', { 'data-g': b.g, class: 'cb-blk' }, gBlocks);
+    el('rect', { x: bx, y: b.y, width: BLW, height: b.h, rx: 8, fill: '#ffffff', stroke: g.color, 'stroke-width': 2,
+                 'stroke-dasharray': b.opt ? '6 4' : 'none' }, gb);
+    el('rect', { x: bx, y: b.y, width: BLW, height: 6, rx: 3, fill: g.color }, gb);
+    el('text', { x: bx + 12, y: b.y + 22, class: 'cb-title' }, gb, b.title);
+    if (b.sub) el('text', { x: bx + 12, y: b.y + 36, class: 'cb-sub' }, gb, b.sub);
+    b.pins.forEach(function (p, k) {
+      var y = b.y + HEAD + desde(b, k) + ROW / 2, edge = L ? bx + BLW : bx;
+      el('text', { x: L ? edge - 12 : edge + 12, y: y + 4, 'text-anchor': L ? 'end' : 'start', class: 'cb-pn' }, gb, p.n);
+      // dónde va su resistencia (perforada y tira)
+      if (p.lugar) el('text', { x: L ? bx + 12 : bx + BLW - 12, y: y + 22, 'text-anchor': L ? 'start' : 'end', class: 'cb-lugar' }, gb, '↳ ' + p.lugar);
+      if (p.color) el('text', { x: L ? bx + 12 : bx + BLW - 12, y: y + 4, 'text-anchor': L ? 'start' : 'end', class: 'cb-col' }, gb, p.color);
+      el('circle', { cx: edge, cy: y, r: 4.5, fill: p.pwr ? PWR[p.pwr] : p.to ? g.color : '#ffffff', stroke: p.to || p.pwr ? 'none' : '#9aa5a5' }, gb);
+      var dir = L ? 1 : -1, s0 = edge, s1 = L ? wireL : wireR;
+      if (p.pwr) {
+        var tx = s0 + dir * 34, txt = (D.pwrTxt && D.pwrTxt[p.pwr]) || p.pwr, tw = 12 + txt.length * 7;
+        el('line', { x1: s0, y1: y, x2: tx, y2: y, stroke: PWR[p.pwr], 'stroke-width': 2.5 }, gb);
+        el('rect', { x: L ? tx : tx - tw, y: y - 9, width: tw, height: 18, rx: 9, fill: PWR[p.pwr] }, gb);
+        el('text', { x: L ? tx + tw / 2 : tx - tw / 2, y: y + 4, 'text-anchor': 'middle', class: 'cb-tag' }, gb, txt);
+        return;
+      }
+      if (p.note) { el('text', { x: s0 + dir * 12, y: y + 4, 'text-anchor': L ? 'start' : 'end', class: 'cb-note' }, gb, p.note); return; }
+      if (!p.to) return;
+      var t = PIN[p.to], ce = t.s === 'L' ? chL : chR, wg = el('g', { 'data-g': b.g }, gWires);
+      var col = g.color;
+      // tramo con componentes
+      el('line', { x1: s0, y1: y, x2: s1, y2: y, stroke: col, 'stroke-width': 3, 'stroke-linecap': 'round' }, wg);
+      if (p.serie) {
+        var rx = (s0 + s1) / 2;
+        el('rect', { x: rx - 20, y: y - 6, width: 40, height: 12, rx: 3, fill: '#f6efd9', stroke: '#5b4a1e', 'stroke-width': 1.3 }, wg);
+        el('text', { x: rx, y: y - 10, 'text-anchor': 'middle', class: 'cb-val' }, wg, p.serie + ' en serie');
+      }
+      if (p.shunt) {
+        var sx = s1 - dir * 14;
+        // derivación dibujada: punto en el cable, resistencia vertical y símbolo de GND
+        el('circle', { cx: sx, cy: y, r: 3.5, fill: col }, wg);
+        el('line', { x1: sx, y1: y, x2: sx, y2: y + 30, stroke: '#263238', 'stroke-width': 1.6 }, wg);
+        el('rect', { x: sx - 5, y: y + 7, width: 10, height: 17, rx: 2, fill: '#f6efd9', stroke: '#5b4a1e', 'stroke-width': 1.3 }, wg);
+        [[30, 9], [34, 6], [38, 2.5]].forEach(function (g) {
+          el('line', { x1: sx - g[1], y1: y + g[0], x2: sx + g[1], y2: y + g[0], stroke: '#263238', 'stroke-width': 1.6 }, wg);
+        });
+        el('text', { x: sx - dir * 10, y: y + 20, 'text-anchor': L ? 'end' : 'start', class: 'cb-val' }, wg, p.shunt);
+      }
+      // cable hasta el pin de la ESP32
+      var d;
+      if (t.s === b.side) {
+        var m = (s1 + ce) / 2;
+        d = 'M' + s1 + ',' + y + ' C' + m + ',' + y + ' ' + m + ',' + t.y + ' ' + ce + ',' + t.y;
+      } else {
+        var via = (y + t.y) / 2 < (y0 + yb) / 2 ? 'top' : 'bottom', k2 = cruces[via]++;
+        var yy = via === 'top' ? y0 - 44 - k2 * 14 : yb + 56 + k2 * 14;
+        var laneA = s1 + dir * (18 + k2 * 12), laneB = ce + dir * (24 + k2 * 12);
+        d = rpath([[s1, y], [laneA, y], [laneA, yy], [laneB, yy], [laneB, t.y], [ce, t.y]], 12);
+      }
+      el('path', { d: d, fill: 'none', stroke: '#ffffff', 'stroke-width': 6, 'stroke-linecap': 'round' }, wg);
+      el('path', { d: d, fill: 'none', stroke: col, 'stroke-width': 3, 'stroke-linecap': 'round' }, wg);
+    });
+  });
+
+  // ---- Filtros ----
+  var todos = [{ id: '', name: 'Todo' }].concat(D.groups);
+  var botones = todos.map(function (gr) {
+    var bt = document.createElement('button');
+    bt.type = 'button'; bt.className = 'cb-btn';
+    bt.innerHTML = (gr.color ? '<i style="background:' + gr.color + '"></i>' : '') + gr.name;
+    bt.setAttribute('aria-pressed', gr.id === '' ? 'true' : 'false');
+    bt.addEventListener('click', function () { filtrar(gr.id); });
+    filtros.appendChild(bt);
+    return bt;
+  });
+  function filtrar(id) {
+    todos.forEach(function (gr, k) { botones[k].setAttribute('aria-pressed', gr.id === id ? 'true' : 'false'); });
+    svg.querySelectorAll('[data-g]').forEach(function (e) {
+      var g = e.getAttribute('data-g');
+      e.classList.toggle('dim', !!id && g !== id);
+    });
+  }
+  D.blocks.length && svg.querySelectorAll('.cb-blk').forEach(function (e) {
+    e.addEventListener('click', function () { filtrar(e.getAttribute('data-g')); });
+  });
+}
+
+cableado(document.getElementById('cb'), document.getElementById('cb-f'), {"y0": 120, "pitch": 46, "modulo": "ESP32-S3-WROOM-1", "placa": "Freenove N16R8", "usb": "bottom", "usbs": [610, 690], "usbTxt": "USB nativo → Pi (/dev/ttyACM0)", "left": ["3V3", "3V3", "RST", "4", "5", "6", "7", "15", "16", "17", "18", "8", "3", "46", "9", "10", "11", "12", "13", "14", "5V", "GND"], "right": ["GND", "TX", "RX", "1", "2", "42", "41", "40", "39", "38", "37", "36", "35", "0", "45", "48", "47", "21", "20", "19", "GND", "GND"], "groups": [{"id": "mot", "name": "Motores (IBT-2)", "color": "#2e7d32"}, {"id": "enc", "name": "Encoders", "color": "#7b1fa2"}, {"id": "i2c", "name": "IMU (I²C)", "color": "#1565c0"}, {"id": "us", "name": "Ultrasonido", "color": "#00897b"}, {"id": "bump", "name": "Bumpers y seta", "color": "#8d5524"}, {"id": "bat", "name": "Batería", "color": "#b07d00"}], "blocks": [{"g": "mot", "side": "L", "title": "IBT-2 izquierdo", "sub": "motor de tracción izquierdo", "pins": [{"n": "RPWM", "to": "4"}, {"n": "LPWM", "to": "5"}, {"n": "R_EN", "to": "38", "shunt": "10 kΩ a GND", "lugar": "perf. abajo · tira EN-T"}, {"n": "L_EN", "note": "unido a R_EN"}, {"n": "R_IS", "note": "sin conectar"}, {"n": "L_IS", "note": "sin conectar"}, {"n": "VCC", "pwr": "5V"}, {"n": "GND", "pwr": "GND"}]}, {"g": "mot", "side": "L", "title": "IBT-2 derecho", "sub": "motor de tracción derecho", "pins": [{"n": "RPWM", "to": "6"}, {"n": "LPWM", "to": "7"}, {"n": "R_EN", "note": "unido al EN del izquierdo"}, {"n": "L_EN", "note": "unido a R_EN"}, {"n": "R_IS", "note": "sin conectar"}, {"n": "L_IS", "note": "sin conectar"}, {"n": "VCC", "pwr": "5V"}, {"n": "GND", "pwr": "GND"}]}, {"g": "enc", "side": "L", "title": "Encoder izquierdo", "sub": "del motor 42GM-895H", "pins": [{"n": "Vcc", "pwr": "5V", "color": "azul"}, {"n": "GND", "pwr": "GND", "color": "verde"}, {"n": "A", "to": "15", "shunt": "20 kΩ a GND", "color": "amarillo", "lugar": "perf. arriba · tira enc. izq. A"}, {"n": "B", "to": "16", "shunt": "20 kΩ a GND", "color": "blanco", "lugar": "perf. arriba · tira enc. izq. B"}]}, {"g": "enc", "side": "L", "title": "Encoder derecho", "sub": "del motor 42GM-895H", "pins": [{"n": "Vcc", "pwr": "5V", "color": "azul"}, {"n": "GND", "pwr": "GND", "color": "verde"}, {"n": "A", "to": "17", "shunt": "20 kΩ a GND", "color": "amarillo", "lugar": "perf. arriba · tira enc. der. A"}, {"n": "B", "to": "18", "shunt": "20 kΩ a GND", "color": "blanco", "lugar": "perf. arriba · tira enc. der. B"}]}, {"g": "i2c", "side": "L", "title": "IMU MPU-6500", "sub": "GY-9250/6500 · I²C 0x68", "pins": [{"n": "VCC", "pwr": "3V3"}, {"n": "GND", "pwr": "GND"}, {"n": "SCL", "to": "9"}, {"n": "SDA", "to": "8"}]}, {"g": "us", "side": "L", "title": "HC-SR04 frente", "sub": "ultrasonido del centro", "pins": [{"n": "VCC", "pwr": "5V"}, {"n": "TRIG", "to": "10"}, {"n": "ECHO", "to": "11", "serie": "1 kΩ", "shunt": "2 kΩ a GND", "lugar": "perf. arriba · tira ECHO frente"}, {"n": "GND", "pwr": "GND"}]}, {"g": "us", "side": "L", "title": "HC-SR04 esq. izq.", "sub": "ultrasonido izquierdo", "pins": [{"n": "VCC", "pwr": "5V"}, {"n": "TRIG", "to": "41"}, {"n": "ECHO", "to": "12", "serie": "1 kΩ", "shunt": "2 kΩ a GND", "lugar": "perf. arriba · tira ECHO izq."}, {"n": "GND", "pwr": "GND"}]}, {"g": "us", "side": "L", "title": "HC-SR04 esq. der.", "sub": "ultrasonido derecho", "pins": [{"n": "VCC", "pwr": "5V"}, {"n": "TRIG", "to": "42"}, {"n": "ECHO", "to": "13", "serie": "1 kΩ", "shunt": "2 kΩ a GND", "lugar": "perf. arriba · tira ECHO der."}, {"n": "GND", "pwr": "GND"}]}, {"g": "bump", "side": "L", "title": "Bumper frente", "sub": "microinterruptor", "pins": [{"n": "NA", "to": "14"}, {"n": "C", "pwr": "GND"}]}, {"g": "bat", "side": "R", "title": "Batería LiPo 3S (12 V)", "sub": "+ después del selector", "pins": [{"n": "+12 V", "to": "1", "serie": "100 kΩ", "shunt": "30 kΩ a GND", "lugar": "perf. abajo · tira +12 V"}, {"n": "−", "pwr": "GND"}]}, {"g": "bump", "side": "R", "title": "Reserva (4.º bumper)", "sub": "solo si la cátedra lo pide", "opt": true, "pins": [{"n": "NA", "to": "40"}, {"n": "C", "pwr": "GND"}]}, {"g": "bump", "side": "R", "title": "Bumper derecho", "sub": "microinterruptor", "pins": [{"n": "NA", "to": "39"}, {"n": "C", "pwr": "GND"}]}, {"g": "bump", "side": "R", "title": "Seta de emergencia", "sub": "bloque B (el A corta los 12 V)", "pins": [{"n": "NC", "to": "47"}, {"n": "NC", "pwr": "GND"}]}, {"g": "bump", "side": "R", "title": "Bumper izquierdo", "sub": "microinterruptor", "pins": [{"n": "NA", "to": "21"}, {"n": "C", "pwr": "GND"}]}]});
+</script>
+
+<script>
+// Montaje físico de la S3: la Freenove con la S3 encima (vista desde arriba, USB a la izquierda como en la foto)
+// y dos perforadas de componentes, una sobre cada fila de borneras. Cada tira de la perforada queda en la
+// columna de la bornera a la que va.
+(function () {
+  var NS = 'http://www.w3.org/2000/svg';
+  function el(t, a, p, x) { var e = document.createElementNS(NS, t); for (var k in a) e.setAttribute(k, a[k]); if (x != null) e.textContent = x; if (p) p.appendChild(e); return e; }
+  var svg = document.getElementById('perf2');
+  var T = 44, P = 22, X0 = 60, W = X0 * 2 + 22 * T, H = 1250;
+  svg.setAttribute('viewBox', '0 0 ' + W + ' ' + H);
+  var COL = { mot: '#2e7d32', enc: '#7b1fa2', i2c: '#1565c0', us: '#00897b', bump: '#8d5524', bat: '#b07d00', gnd: '#263238', v5: '#d32f2f', v33: '#ef6c00', res: '#8a9692' };
+  function tx(k) { return X0 + k * T + T / 2; }          // centro de la bornera k
+  function hx(c) { return X0 + c * P + P / 2; }          // centro de la columna de agujeros c (2k = tira, 2k+1 = GND)
+  var TOP = ['GND', '5V', '14', '13', '12', '11', '10', '9', '46', '3', '8', '18', '17', '16', '15', '7', '6', '5', '4', 'RST', '3V3', '3V3'];
+  var BOT = ['GND', 'GND', '19', '20', '21', '47', '48', '45', '0', '35', '36', '37', '38', '39', '40', '41', '42', '2', '1', 'RX', 'TX', 'GND'];
+  var DIRECTO = { '5V': 'v5', '3V3': 'v33', '10': 'us', '9': 'i2c', '8': 'i2c', '7': 'mot', '6': 'mot', '5': 'mot', '4': 'mot', '41': 'us', '42': 'us',
+                  '14': 'bump', '21': 'bump', '39': 'bump', '47': 'bump', '40': 'res' };
+
+  // ---- Perforadas: [índice de bornera, etiqueta de entrada, grupo, serie, derivaciones [tipo, valor, fila], opcional]
+  var PA = { y: 150, k0: 2, k1: 15, filas: 10, arriba: true, gndK: 2, gndTerm: 0, tiras: [
+    [3, 'ECHO · HC-SR04 der.', 'us', '1 k', [['R', '2 k', 7]]],
+    [4, 'ECHO · HC-SR04 izq.', 'us', '1 k', [['R', '2 k', 7]]],
+    [5, 'ECHO · HC-SR04 frente', 'us', '1 k', [['R', '2 k', 7]]],
+    [11, 'Encoder der. · B (blanco)', 'enc', null, [['R', '20 k', 7]]],
+    [12, 'Encoder der. · A (amarillo)', 'enc', null, [['R', '20 k', 7]]],
+    [13, 'Encoder izq. · B (blanco)', 'enc', null, [['R', '20 k', 7]]],
+    [14, 'Encoder izq. · A (amarillo)', 'enc', null, [['R', '20 k', 7]]] ] };
+  var PB = { y: 780, k0: 11, k1: 19, filas: 10, arriba: false, gndK: 11, gndTerm: 1, tiras: [
+    [12, 'EN-T · sale a R_EN + L_EN de los 2 IBT-2', 'mot', null, [['R', '10 k', 2]]],
+    [18, '+12 V LiPo 3S (después del selector)', 'bat', '100 k', [['R', '30 k', 2]]] ] };
+  var BY0 = 420, BY1 = 730;                              // placa Freenove
+  var termTop = BY0 + 34, termBot = BY1 - 34;
+
+  var gP = el('g', {}, svg), gW = el('g', {}, svg), gC = el('g', {}, svg), gT = el('g', {}, svg);
+
+  // ---- Freenove + S3 ----
+  el('rect', { x: X0 - 14, y: BY0, width: 22 * T + 28, height: BY1 - BY0, rx: 14, fill: '#1c2424' }, gP);
+  el('text', { x: W / 2, y: BY0 + 104, 'text-anchor': 'middle', class: 'pf-silk' }, gP, 'Freenove · Breakout Board for ESP32/ESP32-S3');
+  var sx0 = tx(0) - 4, sx1 = tx(21) + 4, sy0 = BY0 + 118, sy1 = BY1 - 118;
+  el('rect', { x: sx0, y: sy0, width: sx1 - sx0, height: sy1 - sy0, rx: 8, fill: '#0f1515', stroke: '#3c4a4a' }, gP);
+  el('rect', { x: sx1 - 190, y: sy0 + 10, width: 150, height: sy1 - sy0 - 20, rx: 4, fill: '#c9ced3', stroke: '#9aa1a8' }, gP);
+  el('text', { x: sx1 - 115, y: (sy0 + sy1) / 2 - 2, 'text-anchor': 'middle', class: 'pf-mod' }, gP, 'ESP32-S3-WROOM-1');
+  el('text', { x: sx1 - 115, y: (sy0 + sy1) / 2 + 14, 'text-anchor': 'middle', class: 'pf-mod2' }, gP, 'antena →');
+  [sy0 + 14, sy1 - 40].forEach(function (y) { el('rect', { x: sx0 - 24, y: y, width: 40, height: 26, rx: 5, fill: '#b9bfc4', stroke: '#7d858c' }, gP); });
+  el('text', { x: sx0 + 30, y: (sy0 + sy1) / 2 + 4, class: 'pf-silk' }, gP, '← USB a la Pi (nativo, /dev/ttyACM0)');
+  el('text', { x: W / 2 - 60, y: (sy0 + sy1) / 2 + 4, 'text-anchor': 'middle', class: 'pf-silk2' }, gP, 'ESP32-S3 Freenove N16R8');
+  function borneras(lista, y, arriba) {
+    lista.forEach(function (l, k) {
+      var x = tx(k), d = DIRECTO[l];
+      el('rect', { x: x - 18, y: y - 16, width: 36, height: 32, rx: 3, fill: '#3fae52', stroke: d ? COL[d] : '#2a7a38', 'stroke-width': d ? 3.5 : 1 }, gP);
+      el('circle', { cx: x, cy: y, r: 9, fill: '#d8dcd9', stroke: '#8f9894' }, gP);
+      el('line', { x1: x - 6, y1: y, x2: x + 6, y2: y, stroke: '#6b7470', 'stroke-width': 2 }, gP);
+      el('text', { x: x, y: arriba ? y + 34 : y - 24, 'text-anchor': 'middle', class: 'pf-term' }, gP, l);
+    });
+  }
+  borneras(TOP, termTop, true);
+  borneras(BOT, termBot, false);
+
+  // ---- Dibujo de componentes ----
+  function res(x1, y1, x2, y2, opt) {
+    el('line', { x1: x1, y1: y1, x2: x2, y2: y2, stroke: '#7a8783', 'stroke-width': 1.5 }, gC);
+    var cx = (x1 + x2) / 2, cy = (y1 + y2) / 2, v = x1 === x2, L = Math.min(Math.hypot(x2 - x1, y2 - y1) - 8, 46);
+    el('rect', { x: v ? cx - 6 : cx - L / 2, y: v ? cy - L / 2 : cy - 6, width: v ? 12 : L, height: v ? L : 12, rx: 3,
+                 fill: opt ? '#ffffff' : '#f2e3b8', stroke: '#5b4a1e', 'stroke-width': 1.3, 'stroke-dasharray': opt ? '3 2' : 'none' }, gC);
+  }
+  function cap(x1, y1, x2, y2, opt) {
+    el('line', { x1: x1, y1: y1, x2: x2, y2: y2, stroke: '#7a8783', 'stroke-width': 1.5 }, gC);
+    var cx = (x1 + x2) / 2;
+    el('rect', { x: cx - 4, y: y1 - 9, width: 8, height: 18, fill: '#f6f0dc' }, gC);
+    [-3, 3].forEach(function (d) { el('line', { x1: cx + d, y1: y1 - 9, x2: cx + d, y2: y1 + 9, stroke: '#2a3230', 'stroke-width': 2.4, 'stroke-dasharray': opt ? '3 2' : 'none' }, gC); });
+  }
+  function capV(x1, y1, x2, y2, opt) {
+    el('line', { x1: x1, y1: y1, x2: x2, y2: y2, stroke: '#7a8783', 'stroke-width': 1.5 }, gC);
+    var cy = (y1 + y2) / 2;
+    el('rect', { x: x1 - 10, y: cy - 4, width: 20, height: 8, fill: '#f3ecd9' }, gC);
+    [-3, 3].forEach(function (d) { el('line', { x1: x1 - 9, y1: cy + d, x2: x1 + 9, y2: cy + d, stroke: '#2a3230', 'stroke-width': 2.4, 'stroke-dasharray': opt ? '3 2' : 'none' }, gC); });
+  }
+  function vtxt(x, y, t) { el('text', { x: x, y: y, 'text-anchor': 'middle', 'dominant-baseline': 'central', class: 'pf-val', transform: 'rotate(-90 ' + x + ' ' + y + ')' }, gT, t); }
+  function pin(x, y, col, opt) { el('rect', { x: x - 6, y: y - 6, width: 12, height: 12, rx: 2, fill: opt ? '#ffffff' : col, stroke: col, 'stroke-width': 2 }, gC); }
+  function cable(pts, col, w, dash) {
+    el('polyline', { points: pts.map(function (p) { return p.join(','); }).join(' '), fill: 'none', stroke: col, 'stroke-width': w || 3.5,
+                     'stroke-linecap': 'round', 'stroke-linejoin': 'round', 'stroke-dasharray': dash ? '6 5' : 'none' }, gW);
+  }
+
+  function perforada(B) {
+    var c0 = 2 * B.k0, c1 = 2 * B.k1 + 1, fy = function (j) { return B.y + P / 2 + j * P; };
+    var x0 = hx(c0) - P / 2, x1 = hx(c1) + P / 2;
+    el('rect', { x: x0, y: B.y, width: x1 - x0, height: B.filas * P, rx: 6, fill: '#f3ecd9', stroke: '#b9a77c', 'stroke-width': 1.5 }, gP);
+    for (var c = c0; c <= c1; c++) for (var j = 0; j < B.filas; j++)
+      el('circle', { cx: hx(c), cy: fy(j), r: 2.6, fill: '#c9b98f' }, gP);
+    var jBus = B.arriba ? 0 : B.filas - 1, jIn = B.arriba ? 1 : B.filas - 2, jOut = B.arriba ? B.filas - 2 : 1;
+    // riel de GND a lo largo del borde y su salida a una bornera GND
+    cable([[hx(2 * B.gndK), fy(jBus)], [hx(2 * B.k1 + 1), fy(jBus)]], COL.gnd, 4);
+    cable([[hx(2 * B.gndK), fy(jBus)], [hx(2 * B.gndK), fy(jOut)]], COL.gnd, 4);
+    pin(hx(2 * B.gndK), fy(jOut), COL.gnd);
+    var yT = B.arriba ? termTop - 16 : termBot + 16;
+    cable([[hx(2 * B.gndK), fy(jOut)], [tx(B.gndTerm), yT]], COL.gnd, 4);
+    el('text', { x: hx(2 * B.gndK) - 12, y: (fy(jOut) + yT) / 2 + 4, 'text-anchor': 'end', class: 'pf-val' }, gT, 'GND');
+    B.tiras.forEach(function (t) {
+      var k = t[0], col = COL[t[2]], xs = hx(2 * k), xg = hx(2 * k + 1), opt = t[5];
+      var sh = t[4];
+      if (t[3]) {
+        var ja = B.arriba ? 2 : 5, jb = B.arriba ? 4 : 7;
+        cable([[xs, fy(jIn)], [xs, fy(B.arriba ? ja : jb)]], t[2] === 'bat' ? COL.v5 : col);
+        res(xs, fy(ja), xs, fy(jb));
+        cable([[xs, fy(B.arriba ? jb : ja)], [xs, fy(jOut)]], col);
+        vtxt(xs + 11, (fy(ja) + fy(jb)) / 2, t[3]);
+      } else cable([[xs, fy(jIn)], [xs, fy(jOut)]], col, 3.5, opt);
+      sh.forEach(function (s) {
+        var side = s[3] === 'L' ? -1 : 1, xc = hx(2 * k + (side > 0 ? 1 : -1)), jj = s[2], jg = B.arriba ? jj - 2 : jj + 2;
+        cable([[xc, fy(jBus)], [xc, fy(jg)]], COL.gnd, 2.5);
+        (s[0] === 'R' ? res : capV)(xc, fy(jg), xc, fy(jj), opt);
+        cable([[xc, fy(jj)], [xs, fy(jj)]], col, 2.5, opt);
+        el('circle', { cx: xs, cy: fy(jj), r: 4, fill: col }, gW);
+        vtxt(xc + side * 11, (fy(jg) + fy(jj)) / 2, s[1]);
+      });
+      pin(xs, fy(jIn), t[2] === 'bat' ? COL.v5 : col, opt);
+      pin(xs, fy(jOut), col, opt);
+      cable([[xs, fy(jOut)], [tx(k), yT]], col, 3.5, opt);
+      // etiqueta de entrada (de dónde viene el cable del periférico)
+      var ly = B.arriba ? B.y - 10 : B.y + B.filas * P + 10;
+      el('text', { x: xs + 4, y: ly, 'text-anchor': B.arriba ? 'start' : 'end', class: 'pf-in', fill: col,
+                   transform: 'rotate(-90 ' + (xs + 4) + ' ' + ly + ')' }, gT, t[1]);
+      if (t[2] === 'bat') el('rect', { x: xs - P - 16, y: B.y + 4, width: P * 3 + 32, height: B.filas * P - 8, rx: 5, fill: 'none',
+                                         stroke: COL.v5, 'stroke-width': 1.5, 'stroke-dasharray': '5 4' }, gC);
+    });
+  }
+  perforada(PA);
+  perforada(PB);
+})();
+</script>

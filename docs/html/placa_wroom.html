@@ -1,0 +1,559 @@
+<!doctype html>
+<meta charset="utf-8">
+<title>Placa de la ESP32-WROOM</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=IBM+Plex+Mono:wght@400;500&family=IBM+Plex+Sans+Condensed:wght@500;600&family=IBM+Plex+Sans:wght@400;500;600&display=swap">
+<style>
+  /* Plano de taller: el shield de borneras con la HW-394 (qué va en cada tornillo) y la perforada de distribución
+     con sus rieles; debajo, tabla pin por pin. Misma paleta que conexiones.html. */
+  :root {
+    --paper: #f2f5f3; --card: #ffffff; --ink: #17231f; --muted: #56655f; --rule: #c3cfca; --soft: #e4ebe7;
+    --w-supply: #cf7a12; --w-v33: #0f7f86; --w-v6: #b0457a; --w-gpio: #237a4f; --w-gnd: #3b4843;
+    --pcb: #f3ecd9; --pcb-edge: #b9a77c; --hole: #b3a27a; --kit: #22302b; --kit-ink: #e9efe9; --res: #d8c9a0;
+    --sans: "IBM Plex Sans", "Segoe UI", system-ui, sans-serif;
+    --cond: "IBM Plex Sans Condensed", "Arial Narrow", "IBM Plex Sans", system-ui, sans-serif;
+    --mono: "IBM Plex Mono", ui-monospace, "SFMono-Regular", Menlo, monospace;
+  }
+  body { background: var(--paper); color: var(--ink); font-family: var(--sans); font-size: 15px; line-height: 1.55; }
+  .page { max-width: 1240px; margin: 0 auto; padding-inline: 20px; padding-block: 28px 56px; display: grid; gap: 40px; }
+  header { display: grid; gap: 10px; }
+  .eyebrow { font-family: var(--mono); font-size: 12px; letter-spacing: .06em; text-transform: uppercase; color: var(--muted); }
+  h1 { font-family: var(--cond); font-weight: 600; font-size: clamp(28px, 4vw, 40px); line-height: 1.1; margin: 0; text-wrap: balance; }
+  h2 { font-family: var(--cond); font-weight: 600; font-size: 22px; margin: 0; text-wrap: balance; }
+  p { margin: 0; max-width: 72ch; }
+  .lede { color: var(--muted); }
+  code, .mono { font-family: var(--mono); font-size: .9em; }
+  b { font-weight: 600; }
+  section { display: grid; gap: 14px; }
+  figure { margin: 0; display: grid; gap: 10px; }
+  .scroll { overflow-x: auto; background: var(--card); border: 1px solid var(--rule); border-radius: 6px; }
+  .scroll svg { display: block; min-width: 680px; width: 100%; max-width: 860px; height: auto; margin: 0 auto; }
+  figcaption { color: var(--muted); font-size: 13.5px; max-width: 90ch; }
+  .legend { display: flex; flex-wrap: wrap; gap: 6px 16px; font-size: 13px; color: var(--muted); }
+  .legend span { display: inline-flex; align-items: center; gap: 6px; }
+  .legend i { width: 18px; height: 3px; border-radius: 2px; display: inline-block; }
+
+  #placa text { font-family: var(--sans); fill: var(--ink); }
+  #placa .pl { font-family: var(--mono); font-size: 10px; }
+  #placa .nm { font-family: var(--cond); font-weight: 600; font-size: 12px; }
+  #placa .tiny { font-family: var(--mono); font-size: 9px; fill: var(--muted); }
+  #placa .pl.gris { fill: var(--muted); }
+  #placa .kp { font-family: var(--mono); font-size: 9px; fill: var(--kit-ink); }
+  #placa .kt { font-family: var(--cond); font-weight: 600; font-size: 14px; fill: var(--kit-ink); }
+  #placa .ks { font-size: 10.5px; fill: var(--kit-ink); opacity: .75; }
+  .w { fill: none; stroke-width: 2.4; stroke-linecap: round; stroke-linejoin: round; }
+  .w.grueso { stroke-width: 4.5; }
+  .c-gnd { stroke: var(--w-gnd); } .c-v5 { stroke: var(--w-supply); } .c-v33 { stroke: var(--w-v33); }
+  .c-v6 { stroke: var(--w-v6); } .c-gpio { stroke: var(--w-gpio); }
+  .f-gnd { fill: var(--w-gnd); } .f-v5 { fill: var(--w-supply); } .f-v33 { fill: var(--w-v33); }
+  .f-v6 { fill: var(--w-v6); } .f-gpio { fill: var(--w-gpio); } .f-res { fill: var(--muted); }
+  .conn { cursor: pointer; transition: opacity .15s; }
+  .conn .box { fill: var(--card); fill-opacity: .55; stroke-width: 1.6; }
+  .conn.opt .box { stroke-dasharray: 4 3; }
+  .conn:focus { outline: none; }
+  .conn:focus-visible .box { stroke-width: 3; }
+  .kpin { transition: opacity .15s; }
+  svg.focus .kpin.used:not(.on) { opacity: .22; }
+  .kpin.on circle { stroke: var(--ink); stroke-width: 2.5; }
+  .conn.on .box { stroke-width: 3; }
+  @media (prefers-reduced-motion: reduce) { .conn, .kpin { transition: none; } }
+
+  .grid2 { display: grid; grid-template-columns: repeat(auto-fit, minmax(min(100%, 480px), 1fr)); gap: 20px; align-items: start; }
+  .card { background: var(--card); border: 1px solid var(--rule); border-radius: 6px; padding: 16px; display: grid; gap: 10px; min-width: 0; }
+  .tablewrap { overflow-x: auto; }
+  table { border-collapse: collapse; width: 100%; font-size: 13.5px; }
+  th, td { text-align: left; padding: 5px 8px; border-bottom: 1px solid var(--soft); vertical-align: top; }
+  th { font: 600 11.5px var(--sans); letter-spacing: .05em; text-transform: uppercase; color: var(--muted); border-bottom-color: var(--rule); }
+  td.m { font-family: var(--mono); white-space: nowrap; font-variant-numeric: tabular-nums; }
+  tbody.grp th:focus-visible { outline: 2px solid #1565c0; }
+  tbody.grp th { text-transform: none; letter-spacing: 0; font: 600 14px var(--cond); color: var(--ink); padding-top: 14px; cursor: pointer; }
+  tbody.grp th .tipo { font: 400 12.5px var(--sans); color: var(--muted); margin-left: 8px; }
+  tbody.grp th .dot { display: inline-block; width: 9px; height: 9px; border-radius: 50%; margin-right: 7px; }
+  tbody.grp.on { background: var(--soft); }
+  ul.lista { margin: 0; padding-left: 1.2em; display: grid; gap: 6px; }
+  ol.pasos { margin: 0; padding-left: 1.4em; display: grid; gap: 8px; max-width: 80ch; }
+  footer { color: var(--muted); font-size: 13px; border-top: 1px solid var(--rule); padding-top: 14px; }
+
+  /* Vista de cableado (siempre en blanco) */
+  .cb-wrap { background: #ffffff; border: 1px solid var(--rule); border-radius: 6px; overflow-x: auto; }
+  .cb-wrap svg { display: block; min-width: 1000px; width: 100%; height: auto; }
+  #cb text { font-family: var(--sans); }
+  #cb .cb-title { font: 600 14px var(--cond); fill: #17231f; }
+  #cb .cb-sub { font-size: 11px; fill: #56655f; }
+  #cb .cb-pn { font: 500 11.5px var(--mono); fill: #17231f; }
+  #cb .cb-col, #cb .cb-note { font-size: 10.5px; fill: #7a8783; font-style: italic; }
+  #cb .cb-tag { font: 600 10.5px var(--mono); fill: #ffffff; }
+  #cb .cb-val { font: 500 10px var(--mono); fill: #4a3d14; }
+  #cb .cb-pin { font: 600 10.5px var(--mono); fill: #7a8783; }
+  #cb .cb-pin.on { fill: #ffffff; }
+  #cb .cb-silk { font: 9px var(--mono); fill: #cfd8d8; }
+  #cb .cb-chip { font: 600 10.5px var(--cond); fill: #2b3238; }
+  #cb .cb-chip2 { font-size: 10.5px; fill: #4b555d; }
+  #cb .cb-usb { font: 500 11px var(--mono); fill: #56655f; }
+  #cb [data-g] { transition: opacity .15s; }
+  #cb .dim { opacity: .1; }
+  #cb .cb-lugar { font: italic 600 11px var(--sans); fill: #8a5a00; }
+  #cb .cb-blk { cursor: pointer; }
+  @media (prefers-reduced-motion: reduce) { #cb [data-g] { transition: none; } }
+  .cb-filtros { display: flex; flex-wrap: wrap; gap: 8px; }
+  .cb-btn { display: inline-flex; gap: 8px; align-items: center; border: 1px solid var(--rule); background: #ffffff; color: var(--ink);
+            border-radius: 999px; padding: 5px 13px; font: 500 13px var(--sans); cursor: pointer; }
+  .cb-btn i { width: 18px; height: 4px; border-radius: 2px; display: inline-block; }
+  .cb-btn[aria-pressed="true"] { border-color: var(--ink); box-shadow: inset 0 0 0 1px var(--ink); }
+  .cb-btn:focus-visible { outline: 2px solid #1565c0; outline-offset: 2px; }
+  .cb-leer { display: grid; grid-template-columns: repeat(auto-fit, minmax(min(100%, 280px), 1fr)); gap: 10px 24px; font-size: 13.5px; color: var(--muted); }
+</style>
+
+<div class="page">
+  <header>
+    <div class="eyebrow">Grupo 2 · Arturito R2D2 · conexionado v0.5 · brazo</div>
+    <h1>Placa de la ESP32-WROOM-32D (brazo)</h1>
+    <p class="lede">La HW-394 (30 pines, USB-C, CH340) va enchufada en un <b>shield de borneras</b> (foto en <code>docs/fotos/esp32 wroom 32D/</code>): cada GPIO tiene su tornillo. El shield trae un solo VIN, un solo 3V3 y dos GND, así que la alimentación de los periféricos se reparte en una <b>perforada chica de distribución</b> con cinco rieles (5 V, 3,3 V, EN, GND y 6 V). Resistencias: el pull-down de 10 k del EN y el divisor 10 k / 20 k del sensor de corriente ACS712 (GPIO 15). Los encoders traen su propio pull-up y los finales de carrera usan el interno. Los pines son los de <code>firmware/brazo/include/pins.h</code> (conexionado v0.5).</p>
+  </header>
+
+  <section aria-labelledby="h-cb">
+    <h2 id="h-cb">Cómo se conecta todo</h2>
+    <p class="lede">La HW-394 dibujada con el USB arriba. Tocá un grupo o un periférico para ver solo sus cables. Los 6 V de los servos vienen del buck 3.</p>
+    <div class="cb-filtros" id="cb-f" role="group" aria-label="Mostrar solo un grupo de cables"></div>
+    <div class="cb-wrap"><svg id="cb" role="img" aria-label="Cableado de la ESP32-WROOM: los periféricos a los costados y un cable de color de cada uno a su pin."></svg></div>
+    <div class="cb-leer">
+      <p><b>Cada cable de color</b> va del pin del periférico (a los costados) al pin de la ESP32 (en el centro), o sea a su bornera del shield.</p>
+      <p><b>Las etiquetas 5V, GND, 3V3</b> no son cables dibujados: van al riel con ese nombre de la perforada de distribución. Todos los GND están unidos.</p>
+      <p><b>Resistencia con el símbolo de tierra</b> ("10 kΩ a GND"): de ese cable sale esa resistencia a GND; "en serie" va en el cable. Las dos van en la perforada (lo dice el "↳" debajo del pin): el 10 k del EN entre el riel EN y el GND, y el divisor del ACS712 junto a la bornera D15.</p>
+    </div>
+  </section>
+
+  <section aria-labelledby="h-lidar">
+    <h2 id="h-lidar">TFmini-S lateral izquierdo · cableado confirmado; carga y prueba pendientes (25/11/2026)</h2>
+    <p>Sensor de distancia de un punto (no escáner 2D), al costado de la caja y arriba del bumper izquierdo, mirando hacia la maceta. Posición y orientación exactas: <b>MEDIR</b>. La distancia X se definirá respecto de la superficie de la maceta; todavía no se usa para controlar Rodear árbol.</p>
+    <div class="tablewrap"><table>
+      <thead><tr><th>Cable</th><th>Función</th><th>Conexión prevista</th></tr></thead>
+      <tbody>
+        <tr><td>Rojo</td><td>Alimentación</td><td>Bornera de 5 V disponible (confirmada por el usuario); verificar 5 V ±0,1 V en el sensor y margen para picos de 200 mA. Nunca al riel de 6 V de servos.</td></tr>
+        <tr><td>Negro</td><td>GND</td><td>GND común con la WROOM y la fuente de 5 V.</td></tr>
+        <tr><td>Verde</td><td>TX del sensor (3,3 V)</td><td>Bornera D13 / GPIO 13 de la WROOM, previsto como RX de una UART adicional.</td></tr>
+        <tr><td>Blanco</td><td>RX del sensor</td><td>Sin conectar y aislado para lectura continua con la configuración de fábrica.</td></tr>
+      </tbody>
+    </table></div>
+    <p>UART de fábrica: 115200 baudios, 8N1. Consumo promedio ≤140 mA, pico 200 mA. GPIO 16/17 siguen dedicados a J3; RX0/TX0 siguen dedicados al USB. Cableado confirmado por el usuario: verde a D13, rojo a 5 V y negro a GND. Lectura implementada en <code>pruebas-esp32/20-brazo-coordinado</code>; falta cargarla y probarla. La app 0.15.6 agrega «LiDAR izquierdo» en Estado. Todavía no gobierna la misión. No flashear <code>firmware/brazo</code>.</p>
+    <p>Datos eléctricos y colores: <a href="https://ai.benewake.com/en/resources/technical-documents/tfmini-s-user-manual/">manual del TFmini-S (Benewake)</a>. Sensor identificado en las fotos de <code>docs/fotos/TFmini-S lidar/</code>.</p>
+  </section>
+
+  <section aria-labelledby="h-acs">
+    <h2 id="h-acs">Sensor de corriente ACS712 · servo de apertura · pendiente de prueba (4/12/2026)</h2>
+    <p>Mide la corriente del servo de apertura de la pinza: al cerrar sobre el limón el servo se traba y la corriente sube. Sirve para <b>confirmar el agarre</b> (cerró en vacío o agarró algo) y para <b>dejar de apretar</b> pasado un umbral, sin dañar la fruta. Solo en la línea del servo de apertura; el de giro no pasa por el sensor. Fotos en <code>docs/fotos/sensor_de_corriente/</code>. Variante (05B, 20A o 30A: 185, 100 o 66 mV/A) y umbral: <b>MEDIR</b>.</p>
+    <div class="tablewrap"><table>
+      <thead><tr><th>Borne</th><th>Función</th><th>Conexión</th></tr></thead>
+      <tbody>
+        <tr><td>IP+ (tornillo)</td><td>Entrada de corriente</td><td>Riel de 6 V (buck 3), alambre grueso.</td></tr>
+        <tr><td>IP− (tornillo)</td><td>Salida de corriente</td><td>Cable rojo (V+) del servo de apertura. Si al cerrar la lectura baja en vez de subir, invertir IP+ e IP− (o el signo en el firmware).</td></tr>
+        <tr><td>VCC</td><td>Alimentación del chip</td><td>Riel de 5 V (VIN). Pide 5 V: no alimentarlo con 3,3 V.</td></tr>
+        <tr><td>GND</td><td>GND</td><td>Riel GND (común con el buck 3).</td></tr>
+        <tr><td>OUT</td><td>2,5 V con 0 A, sube con la corriente</td><td>10 kΩ en serie a la bornera D15 (GPIO 15) y 20 kΩ de D15 a GND: 2,5 V → 1,67 V; 5 V → 3,33 V. <b>Sin el divisor puede pasar los 3,3 V del GPIO.</b> Si no hay 20 k, dos de 10 k en serie.</td></tr>
+      </tbody>
+    </table></div>
+    <p>GPIO 15 es ADC2 (no anda con WiFi; el brazo usa micro-ROS por USB) y pin de arranque: en alto al arrancar solo silencia el log, no molesta. El GPIO 12 no sirve (en alto la flash pasa a 1,8 V y no arranca) y el 13 es del TFmini-S. En el firmware: tomar el cero al arrancar con el servo quieto y promediar ~64 lecturas (el servo consume a pulsos). Se prueba en <code>pruebas-esp32</code> (prueba 28) antes de pasar a <code>20-brazo-coordinado</code>.</p>
+  </section>
+
+  <section aria-labelledby="h-plano">
+    <h2 id="h-plano">Plano del shield y la distribución</h2>
+    <div class="legend" aria-hidden="true">
+      <span><i style="background:var(--w-gnd)"></i>GND</span>
+      <span><i style="background:var(--w-supply)"></i>5 V (VIN, del USB)</span>
+      <span><i style="background:var(--w-v33)"></i>3,3 V</span>
+      <span><i style="background:var(--w-v6)"></i>6 V de los servos (buck 3)</span>
+      <span><i style="background:var(--w-gpio)"></i>GPIO y EN</span>
+    </div>
+    <figure>
+      <div class="scroll"><svg id="placa" role="img" aria-label="Plano: arriba el shield con la HW-394 y lo que va en cada bornera; abajo la perforada de distribución con los rieles de 5 V, 3,3 V, EN, GND y 6 V y qué cable sale de cada punto."></svg></div>
+      <figcaption>* TFmini TX: cableado confirmado; firmware preparado, pendiente de carga y prueba. Arriba, el shield como en la foto (USB a la izquierda): sobre cada bornera, qué cable se atornilla ahí. En gris, las que no se usan: 12, 2 y 5 son de arranque (el 15 también, pero lo usa el ACS712: en alto al arrancar solo silencia el log), RX0/TX0 son el USB y EN es el reset. VIN, 3V3, GND y D23 bajan a la perforada de distribución. Ahí cada riel reparte su línea a los periféricos, y debajo de cada punto dice qué cable sale. El riel de 6 V y el GND llevan la corriente de los servos: van con alambre grueso.</figcaption>
+    </figure>
+  </section>
+
+  <section aria-labelledby="h-tabla">
+    <h2 id="h-tabla">Pin por pin</h2>
+    <p class="lede">Por periférico: a qué bornera del shield o a qué riel va cada cable. Tocá el nombre de un periférico para resaltarlo en el plano.</p>
+    <div class="card"><div class="tablewrap"><table id="tabla">
+      <thead><tr><th>Pin</th><th>Va a</th><th>Nota</th><th>Cable</th></tr></thead>
+    </table></div></div>
+  </section>
+
+  <section class="grid2">
+    <div class="card">
+      <h2>Materiales</h2>
+      <ul class="lista">
+        <li>Shield de borneras para la HW-394 de 30 pines (ya está)</li>
+        <li>Un pedazo de perforada para la distribución (con la mitad de la de 7 × 9 alcanza)</li>
+        <li>1 resistencia de 10 k (pull-down del EN, GPIO 23)</li>
+        <li>1 bornera de 2 vías, paso 5,08 mm (6 V del buck 3), y tiras macho para los cables de los periféricos</li>
+        <li>Cables Dupont hacia los IBT-2 (con un extremo pelado y estañado para el tornillo del shield)</li>
+        <li>Alambre de 18 AWG para el riel de 6 V y el GND de los servos; unifilar fino para lo demás</li>
+        <li>Sin capacitores: el homing ya pide 3 lecturas seguidas del final de carrera</li>
+      </ul>
+    </div>
+    <div class="card">
+      <h2>Antes de atornillar</h2>
+      <ul class="lista">
+        <li><b>Cable pelado y estañado</b> (o con puntera) en cada tornillo, nunca el pin Dupont metido en la bornera: se afloja con la vibración.</li>
+        <li><b>Servos:</b> la corriente (2-3 A cada uno si se traban) entra por la bornera de 6 V y vuelve por el GND de la distribución. Usá alambre grueso en esos dos tramos. La WROOM solo da la señal.</li>
+        <li><b>Encoders a 3,3 V</b>: verde al riel de 3,3 V, azul a GND. La SCX-555 trae pull-up de 5,1 k a su Vcc: a 5 V, A y B saldrían a 5 V.</li>
+        <li>34, 35, 36 (VP) y 39 (VN) son solo entrada y no tienen pull-up interno. Ahí van solo los encoders, que traen el suyo: medí que esté (encoder a 3,3 V, sin girar: cada salida en 0 o 3,3 V, nunca a mitad). Si falta, 10 k a 3,3 V en esa bornera.</li>
+        <li>Si algún final de carrera dispara el homing sin tocarlo, agregale un 100 nF de su bornera a GND.</li>
+        <li>El GPIO 14 pulsa durante el arranque: el servo de giro puede moverse un poco al encender.</li>
+        <li>El shield no lleva los 12 V de los motores: al IBT-2 solo van PWM, EN, 5 V y GND. La potencia va de la barra de borneras a B+/B−.</li>
+      </ul>
+    </div>
+  </section>
+
+  <section aria-labelledby="h-pasos">
+    <h2 id="h-pasos">Armado y prueba, en este orden</h2>
+    <ol class="pasos">
+      <li><b>Perforada de distribución:</b> los cinco rieles (6 V y GND con alambre grueso), la resistencia de 10 k entre EN y GND y la bornera de 6 V.</li>
+      <li><b>Con el tester, sin nada conectado:</b> que no haya corto entre 5 V, 3,3 V, 6 V, EN y GND, y que entre EN y GND haya 10 k.</li>
+      <li><b>Del shield a la distribución:</b> VIN al 5 V, 3V3 al 3,3 V, GND al GND y D23 al EN.</li>
+      <li><b>Flashear</b> el firmware del brazo (ya tiene los pines v0.5), con los 12 V apagados.</li>
+      <li><b>La HW-394 sola por USB</b> (sin periféricos): el riel EN en 0 V al arrancar y al flashear.</li>
+      <li><b>Finales de carrera:</b> apretar cada uno y ver que su bornera pase de 3,3 V a 0 V. <b>Encoders:</b> girar cada motor a mano y ver que cuente, primero J1 (como en <code>pruebas-esp32/10</code>).</li>
+      <li><b>Servos</b> con el buck 3 ya ajustado a 6 V sin carga. <b>Motores de a uno</b>, con el brazo apoyado: J2 y J3 no se sostienen solos.</li>
+    </ol>
+  </section>
+
+  <footer>Fuente de verdad: <span class="mono">firmware/brazo/include/pins.h</span> y <span class="mono">docs/CONEXIONES.md</span> (brazo v0.5). La ubicación de cada cosa en la perforada es una propuesta: si al presentar las piezas algo no entra, se corre; lo que no cambia es qué va con qué.</footer>
+</div>
+
+<script>
+(function () {
+  var NS = 'http://www.w3.org/2000/svg';
+  function el(tag, attrs, parent, text) {
+    var e = document.createElementNS(NS, tag);
+    for (var k in attrs) e.setAttribute(k, attrs[k]);
+    if (text != null) e.textContent = text;
+    if (parent) parent.appendChild(e);
+    return e;
+  }
+  var svg = document.getElementById('placa');
+  var W = 900, H = 800;
+  svg.setAttribute('viewBox', '0 0 ' + W + ' ' + H);
+  var gR = el('g', {}, svg), gV = el('g', {}, svg), gS = el('g', {}, svg), gT = el('g', {}, svg);  // rieles, 10 k, shield, puntos
+
+  // ---------- Shield (como en la foto: USB a la izquierda) ----------
+  // [serigrafía del shield, categoría, etiqueta, periféricos]. Categoría nc = no se usa.
+  var TOP = [['VIN', 'v5', '', 'j1 j2 j3 lidar acs'], ['GND', 'nc', 'libre', ''], ['D13', 'gpio', 'TFmini TX*', 'lidar'],
+             ['D12', 'nc', 'no usar', ''], ['D14', 'gpio', 'servo giro S', 'servo-giro'], ['D27', 'gpio', 'FC J3', 'fc-j3'],
+             ['D26', 'gpio', 'J2 LPWM', 'j2'], ['D25', 'gpio', 'J2 RPWM', 'j2'], ['D33', 'gpio', 'FC J2', 'fc-j2'],
+             ['D32', 'gpio', 'FC J1', 'fc-j1'], ['D35', 'gpio', 'enc J1 B', 'enc-j1'], ['D34', 'gpio', 'enc J1 A', 'enc-j1'],
+             ['VN', 'gpio', 'enc J2 B', 'enc-j2'], ['VP', 'gpio', 'enc J2 A', 'enc-j2'], ['EN', 'nc', 'no usar', '']];
+  var BOT = [['3V3', 'v33', '', 'enc-j1 enc-j2 enc-j3'], ['GND', 'gnd', '', 'j1 j2 j3 enc-j1 enc-j2 enc-j3 fc-j1 fc-j2 fc-j3 servo-ap servo-giro v6 pd lidar acs'],
+             ['D15', 'gpio', 'ACS712 OUT ÷', 'acs'], ['D2', 'nc', 'no usar', ''], ['D4', 'gpio', 'servo apertura S', 'servo-ap'],
+             ['RX2', 'gpio', 'J3 RPWM (16)', 'j3'], ['TX2', 'gpio', 'J3 LPWM (17)', 'j3'], ['D5', 'nc', 'no usar', ''],
+             ['D18', 'gpio', 'enc J3 A', 'enc-j3'], ['D19', 'gpio', 'enc J3 B', 'enc-j3'], ['D21', 'gpio', 'J1 RPWM', 'j1'],
+             ['RX0', 'nc', 'USB', ''], ['TX0', 'nc', 'USB', ''], ['D22', 'gpio', 'J1 LPWM', 'j1'], ['D23', 'gpio', '', 'j1 j2 j3 pd']];
+  var FILL = { v5: 'var(--w-supply)', v33: 'var(--w-v33)', gnd: 'var(--w-gnd)', v6: 'var(--w-v6)', gpio: 'var(--w-gpio)', res: 'var(--muted)', nc: 'none' };
+  function TX(k) { return 100 + k * 50; }
+  var YT = 175, YB = 345;
+  el('rect', { x: 62, y: 152, width: 776, height: 216, rx: 8, fill: 'var(--kit)' }, gS);
+  el('rect', { x: 190, y: 205, width: 520, height: 110, rx: 6, fill: '#2f3f39', stroke: '#51625b' }, gS);
+  el('rect', { x: 168, y: 242, width: 30, height: 36, rx: 4, fill: '#9aa5a5' }, gS);
+  el('text', { x: 450, y: 255, 'text-anchor': 'middle', class: 'kt' }, gS, 'ESP32-WROOM-32D · HW-394');
+  el('text', { x: 450, y: 274, 'text-anchor': 'middle', class: 'ks' }, gS, 'enchufada en el shield de borneras · USB-C → Pi (/dev/ttyUSB0)');
+  function fila(list, y, arriba) {
+    list.forEach(function (t, k) {
+      var x = TX(k), g = el('g', { class: 'kpin' + (t[3] ? ' used' : ''), 'data-c': t[3] }, gT);
+      el('rect', { x: x - 20, y: y - 14, width: 40, height: 28, rx: 3, fill: '#3d4a45', stroke: '#2a3530' }, g);
+      el('circle', { cx: x, cy: y, r: 7.5, fill: t[1] === 'nc' ? '#c9d2ce' : FILL[t[1]], stroke: '#e9efe9', 'stroke-width': 1.5 }, g);
+      el('text', { x: x, y: arriba ? y + 28 : y - 20, 'text-anchor': 'middle', class: 'kp' }, g, t[0]);
+      if (t[2]) {
+        var ty = arriba ? y - 22 : y + 22;
+        el('text', { x: x + 3.5, y: ty, 'text-anchor': arriba ? 'start' : 'end', class: 'pl' + (t[1] === 'nc' ? ' gris' : ''),
+                     transform: 'rotate(-90 ' + (x + 3.5) + ' ' + ty + ')' }, g, t[2]);
+      }
+    });
+  }
+  fila(TOP, YT, true);
+  fila(BOT, YB, false);
+
+  // ---------- Perforada de distribución ----------
+  // [y, categoría, nombre, x inicial, x final, grueso, x del nombre]. Orden elegido para que ninguna bajada cruce un riel.
+  var RIEL = { en: [530, 'gpio', 'EN (23)', 330, 830, false, 320], gnd: [580, 'gnd', 'GND', 150, 860, true, 860],
+               v33: [630, 'v33', '3,3 V', 100, 470, false, 478], v5: [680, 'v5', '5 V', 40, 470, false, 478],
+               v6: [730, 'v6', '6 V', 560, 860, true, 860] };
+  el('rect', { x: 20, y: 490, width: 860, height: 300, rx: 6, fill: 'var(--pcb)', stroke: 'var(--pcb-edge)', 'stroke-width': 1.5 }, gR);
+  el('text', { x: 34, y: 776, class: 'nm' }, gR, 'Perforada de distribución');
+  function linea(d, cat, grueso) {
+    return el('path', { d: d, class: 'w c-' + cat + (grueso ? ' grueso' : '') }, gR);
+  }
+  Object.keys(RIEL).forEach(function (k) {
+    var r = RIEL[k];
+    linea('M' + r[3] + ',' + r[0] + ' H' + r[4], r[1], r[5]);
+    var fin = r[6] >= r[4];
+    el('text', { x: r[6], y: fin && !r[5] ? r[0] + 4 : r[0] - 9, 'text-anchor': fin && !r[5] ? 'start' : 'end', class: 'nm' }, gR, r[2]);
+  });
+  // Bajadas del shield a los rieles
+  linea('M' + TX(0) + ',' + YT + ' H40 V' + RIEL.v5[0], 'v5');
+  linea('M' + TX(0) + ',' + YB + ' V' + RIEL.v33[0], 'v33');
+  linea('M' + TX(1) + ',' + YB + ' V' + RIEL.gnd[0], 'gnd');
+  linea('M' + TX(14) + ',' + YB + ' V' + RIEL.en[0], 'gpio');
+  // Pull-down de 10 k entre EN y GND
+  var gPd = el('g', { class: 'kpin used', 'data-c': 'pd' }, gV);
+  el('line', { x1: 830, y1: RIEL.en[0], x2: 830, y2: RIEL.gnd[0], stroke: 'var(--muted)', 'stroke-width': 1.5 }, gPd);
+  el('rect', { x: 824, y: 542, width: 12, height: 26, rx: 2, fill: 'var(--res)', stroke: 'var(--ink)' }, gPd);
+  el('text', { x: 818, y: 559, 'text-anchor': 'end', class: 'tiny' }, gPd, '10 k');
+  // Puntos de cada riel: [riel, x, etiqueta, periférico]
+  var TAPS = [['v5', 520, 'TFmini rojo', 'lidar'], ['v5', 140, 'VCC ACS', 'acs'], ['gnd', 150, 'TFmini', 'lidar'], ['v5', 230, 'VCC J1', 'j1'], ['v5', 320, 'VCC J2', 'j2'], ['v5', 410, 'VCC J3', 'j3'],
+              ['v33', 230, 'enc J1', 'enc-j1'], ['v33', 320, 'enc J2', 'enc-j2'], ['v33', 410, 'enc J3', 'enc-j3'],
+              ['en', 380, 'R_EN J1', 'j1'], ['en', 445, 'L_EN J1', 'j1'], ['en', 510, 'R_EN J2', 'j2'],
+              ['en', 575, 'L_EN J2', 'j2'], ['en', 640, 'R_EN J3', 'j3'], ['en', 705, 'L_EN J3', 'j3']];
+  ['IBT J1', 'IBT J2', 'IBT J3', 'enc J1', 'enc J2', 'enc J3', 'FC J1', 'FC J2', 'FC J3', 'servo ap.', 'servo giro', 'buck 3', 'ACS']
+    .forEach(function (t, i) {
+      var ids = ['j1', 'j2', 'j3', 'enc-j1', 'enc-j2', 'enc-j3', 'fc-j1', 'fc-j2', 'fc-j3', 'servo-ap', 'servo-giro', 'v6', 'acs'];
+      TAPS.push(['gnd', 192 + i * 54, t, ids[i]]);
+    });
+  TAPS.push(['v6', 640, 'ACS IP+', 'servo-ap acs'], ['v6', 720, 'V+ giro', 'servo-giro'], ['v6', 845, '+6 V buck 3', 'v6']);
+  TAPS.forEach(function (t) {
+    var r = RIEL[t[0]], g = el('g', { class: 'kpin used', 'data-c': t[3] }, gT);
+    el('circle', { cx: t[1], cy: r[0], r: 5, fill: FILL[r[1]], stroke: 'var(--card)', 'stroke-width': 1.5 }, g);
+    el('text', { x: t[1], y: r[0] + 17, 'text-anchor': t[1] > 830 ? 'end' : 'middle', class: 'tiny' }, g, t[2]);
+  });
+
+  // ---------- Periféricos (tabla y resaltado) ----------
+  // pins: [pin, va a, nota, cable]
+  function IBT(a, sa, b, sb) {
+    return [['RPWM', 'bornera ' + sa, 'GPIO ' + a, ''], ['LPWM', 'bornera ' + sb, 'GPIO ' + b, ''],
+            ['R_EN', 'riel EN', 'GPIO 23 por D23', ''], ['L_EN', 'riel EN', 'GPIO 23 por D23', ''],
+            ['R_IS · L_IS', 'sin conectar', '', ''], ['VCC', 'riel 5 V', 'VIN del shield', ''], ['GND', 'riel GND', '', ''],
+            ['M+ · M−', 'blanco · amarillo de su motor', '', 'blanco · amarillo'], ['B+ · B−', '12 V de la barra de borneras', '', '']];
+  }
+  function ENC(j, sa, sb, nota) {
+    return [['Vcc', 'riel 3,3 V', 'nunca a 5 V', 'verde'], ['GND', 'riel GND', '', 'azul'],
+            ['A', 'bornera ' + sa, nota, 'negro'], ['B', 'bornera ' + sb, nota, 'rojo'],
+            ['M+', 'IBT-2 de ' + j + ', borne M+', 'no pasa por el shield', 'blanco'],
+            ['M−', 'IBT-2 de ' + j + ', borne M−', 'si gira al revés: MOTOR_INVERTIDO', 'amarillo']];
+  }
+  function FC(s) { return [['NA', 'bornera ' + s, 'pull-up interno', ''], ['C (común)', 'riel GND', '', '']]; }
+  function SERVO(s, nota) {
+    return [['GND', 'riel GND', 'alambre grueso', 'marrón'], ['V+', 'riel 6 V', 'alambre grueso', 'rojo'], ['señal', 'bornera ' + s, nota, 'naranja']];
+  }
+  var CONN = [
+    { id: 'j1', name: 'IBT-2 de J1', tipo: 'motor de la base', pins: IBT(21, 'D21', 22, 'D22') },
+    { id: 'j2', name: 'IBT-2 de J2', tipo: 'motor del hombro', pins: IBT(25, 'D25', 26, 'D26') },
+    { id: 'j3', name: 'IBT-2 de J3', tipo: 'motor del codo', pins: IBT(16, 'RX2', 17, 'TX2') },
+    { id: 'pd', name: 'Pull-down del EN', tipo: 'la única resistencia', pins: [['10 k', 'riel EN ↔ riel GND', 'mantiene los 3 IBT-2 apagados mientras la WROOM arranca o se flashea', '']] },
+    { id: 'enc-j1', name: 'Motor J1 (6 cables)', tipo: 'encoder SCX-555 a 3,3 V + motor', pins: ENC('J1', 'D34', 'D35', 'GPIO 34/35, pull-up de la placa del encoder') },
+    { id: 'enc-j2', name: 'Motor J2 (6 cables)', tipo: 'encoder SCX-555 a 3,3 V + motor', pins: ENC('J2', 'VP', 'VN', 'GPIO 36/39, pull-up de la placa del encoder') },
+    { id: 'enc-j3', name: 'Motor J3 (6 cables)', tipo: 'encoder SCX-555 a 3,3 V + motor', pins: ENC('J3', 'D18', 'D19', 'GPIO 18/19') },
+    { id: 'fc-j1', name: 'Final de carrera J1', tipo: 'microinterruptor, NA', pins: FC('D32') },
+    { id: 'fc-j2', name: 'Final de carrera J2', tipo: 'microinterruptor, NA', pins: FC('D33') },
+    { id: 'fc-j3', name: 'Final de carrera J3', tipo: 'microinterruptor, NA', pins: FC('D27') },
+    { id: 'servo-ap', name: 'Servo de apertura', tipo: 'enchufe del servo', pins: [['GND', 'riel GND', 'alambre grueso', 'marrón'], ['V+', 'IP− del ACS712', 'el + pasa por el sensor de corriente', 'rojo'], ['señal', 'bornera D4', 'GPIO 4', 'naranja']] },
+    { id: 'acs', name: 'ACS712 (corriente de la pinza)', tipo: 'en serie con el + del servo de apertura · pendiente', opt: true, pins: [['OUT', 'bornera D15 por el divisor', '10 k en serie + 20 k a GND: 2,5 V → 1,67 V · GPIO 15 (ADC2)', ''], ['VCC', 'riel 5 V', 'pide 5 V, no 3,3 V', ''], ['GND', 'riel GND', '', ''], ['IP+', 'riel 6 V', 'alambre grueso', ''], ['IP−', 'rojo del servo de apertura', 'si la lectura baja al cerrar, invertir IP+ e IP−', '']] },
+    { id: 'servo-giro', name: 'Servo de giro (J4)', tipo: 'enchufe del servo', pins: SERVO('D14', 'GPIO 14, pulsa al arrancar') },
+    { id: 'v6', name: '6 V del buck 3', tipo: 'bornera de 2 vías', pins: [['+6 V', 'riel 6 V', 'alambre grueso', 'rojo'], ['GND', 'riel GND', 'común con el buck 3', 'negro']] },
+    { id: 'lidar', name: 'TFmini-S', tipo: 'pendiente: lateral izquierdo', opt: true, pins: [['TX', 'bornera D13', 'GPIO 13 como RX UART; pendiente de carga', 'verde'], ['GND', 'riel GND', 'común con la fuente', 'negro'], ['VCC', 'bornera de 5 V', 'verificar 5 V ±0,1 V; nunca 6 V', 'rojo'], ['RX', 'sin conectar y aislado', 'configuración de fábrica', 'blanco']] }
+  ];
+
+  var activo = null;
+  function enfocar(id) {
+    activo = activo === id ? null : id;
+    svg.classList.toggle('focus', !!activo);
+    svg.querySelectorAll('.kpin').forEach(function (g) {
+      g.classList.toggle('on', !!activo && (g.getAttribute('data-c') || '').split(' ').indexOf(activo) >= 0);
+    });
+    document.querySelectorAll('tbody.grp').forEach(function (tb) { tb.classList.toggle('on', tb.getAttribute('data-id') === activo); });
+  }
+  var tabla = document.getElementById('tabla');
+  CONN.forEach(function (c) {
+    var tb = document.createElement('tbody'); tb.className = 'grp'; tb.setAttribute('data-id', c.id); tabla.appendChild(tb);
+    var trh = document.createElement('tr'); tb.appendChild(trh);
+    var th = document.createElement('th'); th.colSpan = 4; th.tabIndex = 0; trh.appendChild(th);
+    var col = c.id === 'v6' ? 'var(--w-v6)' : c.opt ? 'var(--muted)' : 'var(--w-gpio)';
+    th.innerHTML = '<span class="dot" style="background:' + col + '"></span>' + c.name + '<span class="tipo">' + c.tipo + '</span>';
+    function ir() { enfocar(c.id); svg.scrollIntoView({ behavior: 'smooth', block: 'center' }); }
+    th.addEventListener('click', ir);
+    th.addEventListener('keydown', function (e) { if (e.key === 'Enter' || e.key === ' ') { e.preventDefault(); ir(); } });
+    c.pins.forEach(function (p) {
+      var tr = document.createElement('tr'); tb.appendChild(tr);
+      p.forEach(function (v, k) {
+        var td = document.createElement('td'); td.textContent = v || ''; if (k < 2) td.className = 'm'; tr.appendChild(td);
+      });
+    });
+  });
+})();
+</script>
+
+<script>
+// Vista de cableado: la ESP32 en el centro, cada periférico a un costado y un cable de color de cada pin del
+// periférico al pin de la ESP32. Alimentación como etiquetas (5V, GND, 3V3, 6V), no como cables.
+function cableado(svg, filtros, D) {
+  var NS = 'http://www.w3.org/2000/svg';
+  function el(t, a, p, x) { var e = document.createElementNS(NS, t); for (var k in a) e.setAttribute(k, a[k]); if (x != null) e.textContent = x; if (p) p.appendChild(e); return e; }
+  var W = 1300, cx = W / 2, BW = 190, bx1 = cx - BW / 2, bx2 = cx + BW / 2, CHW = 66;
+  var chL = bx1 - 6 - CHW, chR = bx2 + 6 + CHW;            // extremo exterior de las etiquetas de pin
+  var BLW = 210, stubL = 20 + BLW, wireL = stubL + 130;     // bloque izq.: 20..230; tramo con componentes hasta 360
+  var stubR = W - 20 - BLW, wireR = stubR - 130;
+  var ROW = 26, HEAD = 42, y0 = D.y0, pad = 44, n = Math.max(D.left.length, D.right.length);
+  var yb = y0 + pad * 2 + (n - 1) * D.pitch;
+  function pinY(i) { return y0 + pad + i * D.pitch; }
+  var PWR = { '5V': '#d32f2f', 'GND': '#263238', '3V3': '#ef6c00', '6V': '#ad1457' };
+  // color real de cada cable (campo `color` del pin): el cable se dibuja así y no con el color del grupo
+  var CABLE = { verde: '#2e9d4a', azul: '#1e66d0', negro: '#1b1b1b', rojo: '#d32f2f', marrón: '#7b4a2a',
+                naranja: '#f08c00', blanco: '#b0b6b4', amarillo: '#e2b400' };
+  var PIN = {};
+  D.left.forEach(function (l, i) { if (!PIN[l]) PIN[l] = { s: 'L', i: i, y: pinY(i) }; });
+  D.right.forEach(function (l, i) { if (!PIN[l]) PIN[l] = { s: 'R', i: i, y: pinY(i) }; });
+  var GRP = {}; D.groups.forEach(function (g) { GRP[g.id] = g; });
+  var usado = {};
+  D.blocks.forEach(function (b) { b.pins.forEach(function (p) { if (p.to) usado[p.to] = b.g; }); });
+
+  // Alto de cada fila de pin: las que llevan una resistencia a GND dejan lugar para dibujarla debajo del cable
+  function altoFila(p) { return p.shunt ? ROW + 30 : p.lugar ? ROW + 14 : ROW; }
+  function desde(b, k) { var a = 0; for (var i = 0; i < k; i++) a += altoFila(b.pins[i]); return a; }
+  // ---- Ubicación de los bloques ----
+  ['L', 'R'].forEach(function (s) {
+    var bs = D.blocks.filter(function (b) { return b.side === s; });
+    bs.forEach(function (b) {
+      b.h = HEAD + desde(b, b.pins.length) + 8;
+      var ys = b.pins.filter(function (p) { return p.to && PIN[p.to].s === s; }).map(function (p) { return PIN[p.to].y; });
+      if (!ys.length) ys = b.pins.filter(function (p) { return p.to; }).map(function (p) { return PIN[p.to].y; });
+      var m = ys.reduce(function (a, c) { return a + c; }, 0) / ys.length;
+      b.want = m - HEAD - desde(b, b.pins.length) / 2;
+    });
+    bs.sort(function (a, c) { return a.want - c.want; });
+    var prev = 16;
+    bs.forEach(function (b) { b.y = Math.max(b.want, prev); prev = b.y + b.h + 18; });
+  });
+  var H = Math.max(yb + 120, Math.max.apply(0, D.blocks.map(function (b) { return b.y + b.h; })) + 40);
+  svg.setAttribute('viewBox', '0 0 ' + W + ' ' + H);
+
+  var gWires = el('g', {}, svg), gBoard = el('g', {}, svg), gBlocks = el('g', {}, svg);
+
+  // ---- ESP32 ----
+  el('rect', { x: bx1, y: y0, width: BW, height: yb - y0, rx: 12, fill: '#1e2b2b' }, gBoard);
+  [[bx1 + 14, y0 + 14], [bx2 - 14, y0 + 14], [bx1 + 14, yb - 14], [bx2 - 14, yb - 14]].forEach(function (p) {
+    el('circle', { cx: p[0], cy: p[1], r: 7, fill: '#ffffff', stroke: '#9aa5a5', 'stroke-width': 2 }, gBoard);
+  });
+  var modTop = D.usb === 'bottom';
+  var mh = (yb - y0) * 0.36, my = modTop ? y0 + 26 : yb - 26 - mh;
+  el('rect', { x: bx1 + 46, y: my, width: BW - 92, height: mh, rx: 4, fill: '#c9ced3', stroke: '#9aa1a8' }, gBoard);
+  el('text', { x: cx, y: my + mh / 2 - 6, 'text-anchor': 'middle', class: 'cb-chip' }, gBoard, D.modulo);
+  el('text', { x: cx, y: my + mh / 2 + 12, 'text-anchor': 'middle', class: 'cb-chip2' }, gBoard, D.placa);
+  var uy = modTop ? yb - 6 : y0 - 18;
+  (D.usbs || [cx]).forEach(function (ux) {
+    el('rect', { x: ux - 22, y: uy, width: 44, height: 24, rx: 5, fill: '#b9bfc4', stroke: '#7d858c' }, gBoard);
+  });
+  el('text', { x: cx, y: modTop ? yb + 38 : y0 - 28, 'text-anchor': 'middle', class: 'cb-usb' }, gBoard, D.usbTxt);
+  function pinRow(list, s) {
+    list.forEach(function (l, i) {
+      var y = pinY(i), px = s === 'L' ? bx1 + 14 : bx2 - 14, g = usado[l], pw = PWR[l === 'VIN' ? '5V' : l];
+      var grp = el('g', { 'data-g': g || '' }, gBoard);
+      el('circle', { cx: px, cy: y, r: 5.5, fill: '#d9b44a', stroke: '#8a6d1d' }, grp);
+      el('text', { x: s === 'L' ? px + 12 : px - 12, y: y + 4, 'text-anchor': s === 'L' ? 'start' : 'end', class: 'cb-silk' }, grp, l);
+      var x = s === 'L' ? chL : bx2 + 6, fill = g ? GRP[g].color : pw || '#eef1f0';
+      el('line', { x1: s === 'L' ? bx1 - 6 : bx2, y1: y, x2: s === 'L' ? bx1 : bx2 + 6, y2: y, stroke: '#9aa5a5', 'stroke-width': 2 }, grp);
+      el('rect', { x: x, y: y - 10, width: CHW, height: 20, rx: 5, fill: fill, stroke: g || pw ? 'none' : '#c5cdca' }, grp);
+      var txt = /^\d+$/.test(l) ? 'GPIO ' + l : l;
+      el('text', { x: x + CHW / 2, y: y + 4.5, 'text-anchor': 'middle', class: g || pw ? 'cb-pin on' : 'cb-pin' }, grp, txt);
+    });
+  }
+  pinRow(D.left, 'L'); pinRow(D.right, 'R');
+
+  // ---- Bloques y cables ----
+  function rpath(pts, r) {
+    var d = 'M' + pts[0][0] + ',' + pts[0][1];
+    for (var k = 1; k < pts.length - 1; k++) {
+      var a = pts[k - 1], b = pts[k], c = pts[k + 1];
+      var l1 = Math.hypot(b[0] - a[0], b[1] - a[1]), l2 = Math.hypot(c[0] - b[0], c[1] - b[1]), rr = Math.min(r, l1 / 2, l2 / 2);
+      var p1 = [b[0] - (b[0] - a[0]) / l1 * rr, b[1] - (b[1] - a[1]) / l1 * rr], p2 = [b[0] + (c[0] - b[0]) / l2 * rr, b[1] + (c[1] - b[1]) / l2 * rr];
+      d += ' L' + p1[0] + ',' + p1[1] + ' Q' + b[0] + ',' + b[1] + ' ' + p2[0] + ',' + p2[1];
+    }
+    var z = pts[pts.length - 1];
+    return d + ' L' + z[0] + ',' + z[1];
+  }
+  var cruces = { top: 0, bottom: 0 };
+  D.blocks.forEach(function (b) {
+    var g = GRP[b.g], L = b.side === 'L', bx = L ? 20 : stubR;
+    var gb = el('g', { 'data-g': b.g, class: 'cb-blk' }, gBlocks);
+    el('rect', { x: bx, y: b.y, width: BLW, height: b.h, rx: 8, fill: '#ffffff', stroke: g.color, 'stroke-width': 2,
+                 'stroke-dasharray': b.opt ? '6 4' : 'none' }, gb);
+    el('rect', { x: bx, y: b.y, width: BLW, height: 6, rx: 3, fill: g.color }, gb);
+    el('text', { x: bx + 12, y: b.y + 22, class: 'cb-title' }, gb, b.title);
+    if (b.sub) el('text', { x: bx + 12, y: b.y + 36, class: 'cb-sub' }, gb, b.sub);
+    b.pins.forEach(function (p, k) {
+      var y = b.y + HEAD + desde(b, k) + ROW / 2, edge = L ? bx + BLW : bx;
+      el('text', { x: L ? edge - 12 : edge + 12, y: y + 4, 'text-anchor': L ? 'end' : 'start', class: 'cb-pn' }, gb, p.n);
+      // dónde va su resistencia (perforada y tira)
+      if (p.lugar) el('text', { x: L ? bx + 12 : bx + BLW - 12, y: y + 22, 'text-anchor': L ? 'start' : 'end', class: 'cb-lugar' }, gb, '↳ ' + p.lugar);
+      if (p.color) el('text', { x: L ? bx + 12 : bx + BLW - 12, y: y + 4, 'text-anchor': L ? 'start' : 'end', class: 'cb-col' }, gb, p.color);
+      var cc = CABLE[p.color];
+      el('circle', { cx: edge, cy: y, r: 4.5, fill: cc || (p.pwr ? PWR[p.pwr] : p.to ? g.color : '#ffffff'), stroke: cc || p.to || p.pwr ? 'none' : '#9aa5a5' }, gb);
+      var dir = L ? 1 : -1, s0 = edge, s1 = L ? wireL : wireR;
+      if (p.pwr) {
+        var tx = s0 + dir * 34, txt = (D.pwrTxt && D.pwrTxt[p.pwr]) || p.pwr, tw = 12 + txt.length * 7;
+        el('line', { x1: s0, y1: y, x2: tx, y2: y, stroke: cc || PWR[p.pwr], 'stroke-width': cc ? 3 : 2.5 }, gb);
+        el('rect', { x: L ? tx : tx - tw, y: y - 9, width: tw, height: 18, rx: 9, fill: PWR[p.pwr] }, gb);
+        el('text', { x: L ? tx + tw / 2 : tx - tw / 2, y: y + 4, 'text-anchor': 'middle', class: 'cb-tag' }, gb, txt);
+        return;
+      }
+      if (p.note) { el('text', { x: s0 + dir * 12, y: y + 4, 'text-anchor': L ? 'start' : 'end', class: 'cb-note' }, gb, p.note); return; }
+      if (!p.to) return;
+      var t = PIN[p.to], ce = t.s === 'L' ? chL : chR, wg = el('g', { 'data-g': b.g }, gWires);
+      var col = cc || g.color;
+      // tramo con componentes
+      el('line', { x1: s0, y1: y, x2: s1, y2: y, stroke: col, 'stroke-width': 3, 'stroke-linecap': 'round' }, wg);
+      if (p.serie) {
+        var rx = (s0 + s1) / 2;
+        el('rect', { x: rx - 20, y: y - 6, width: 40, height: 12, rx: 3, fill: '#f6efd9', stroke: '#5b4a1e', 'stroke-width': 1.3 }, wg);
+        el('text', { x: rx, y: y - 10, 'text-anchor': 'middle', class: 'cb-val' }, wg, p.serie + ' en serie');
+      }
+      if (p.shunt) {
+        var sx = s1 - dir * 14;
+        // derivación dibujada: punto en el cable, resistencia vertical y símbolo de GND
+        el('circle', { cx: sx, cy: y, r: 3.5, fill: col }, wg);
+        el('line', { x1: sx, y1: y, x2: sx, y2: y + 30, stroke: '#263238', 'stroke-width': 1.6 }, wg);
+        el('rect', { x: sx - 5, y: y + 7, width: 10, height: 17, rx: 2, fill: '#f6efd9', stroke: '#5b4a1e', 'stroke-width': 1.3 }, wg);
+        [[30, 9], [34, 6], [38, 2.5]].forEach(function (g) {
+          el('line', { x1: sx - g[1], y1: y + g[0], x2: sx + g[1], y2: y + g[0], stroke: '#263238', 'stroke-width': 1.6 }, wg);
+        });
+        el('text', { x: sx - dir * 10, y: y + 20, 'text-anchor': L ? 'end' : 'start', class: 'cb-val' }, wg, p.shunt);
+      }
+      // cable hasta el pin de la ESP32
+      var d;
+      if (t.s === b.side) {
+        var m = (s1 + ce) / 2;
+        d = 'M' + s1 + ',' + y + ' C' + m + ',' + y + ' ' + m + ',' + t.y + ' ' + ce + ',' + t.y;
+      } else {
+        var via = (y + t.y) / 2 < (y0 + yb) / 2 ? 'top' : 'bottom', k2 = cruces[via]++;
+        var yy = via === 'top' ? y0 - 44 - k2 * 14 : yb + 56 + k2 * 14;
+        var laneA = s1 + dir * (18 + k2 * 12), laneB = ce + dir * (24 + k2 * 12);
+        d = rpath([[s1, y], [laneA, y], [laneA, yy], [laneB, yy], [laneB, t.y], [ce, t.y]], 12);
+      }
+      el('path', { d: d, fill: 'none', stroke: '#ffffff', 'stroke-width': 6, 'stroke-linecap': 'round' }, wg);
+      el('path', { d: d, fill: 'none', stroke: col, 'stroke-width': 3, 'stroke-linecap': 'round' }, wg);
+    });
+  });
+
+  // ---- Filtros ----
+  var todos = [{ id: '', name: 'Todo' }].concat(D.groups);
+  var botones = todos.map(function (gr) {
+    var bt = document.createElement('button');
+    bt.type = 'button'; bt.className = 'cb-btn';
+    bt.innerHTML = (gr.color ? '<i style="background:' + gr.color + '"></i>' : '') + gr.name;
+    bt.setAttribute('aria-pressed', gr.id === '' ? 'true' : 'false');
+    bt.addEventListener('click', function () { filtrar(gr.id); });
+    filtros.appendChild(bt);
+    return bt;
+  });
+  function filtrar(id) {
+    todos.forEach(function (gr, k) { botones[k].setAttribute('aria-pressed', gr.id === id ? 'true' : 'false'); });
+    svg.querySelectorAll('[data-g]').forEach(function (e) {
+      var g = e.getAttribute('data-g');
+      e.classList.toggle('dim', !!id && g !== id);
+    });
+  }
+  D.blocks.length && svg.querySelectorAll('.cb-blk').forEach(function (e) {
+    e.addEventListener('click', function () { filtrar(e.getAttribute('data-g')); });
+  });
+}
+
+cableado(document.getElementById('cb'), document.getElementById('cb-f'), {"y0": 120, "pitch": 52, "modulo": "ESP-WROOM-32D", "placa": "HW-394", "usb": "top", "usbs": [650], "usbTxt": "USB-C → Pi (/dev/ttyUSB0) · en el shield de borneras", "pwrTxt": {"5V": "VIN (5V)"}, "left": ["3V3", "GND", "15", "2", "4", "16", "17", "5", "18", "19", "21", "RX0", "TX0", "22", "23"], "right": ["VIN", "GND", "13", "12", "14", "27", "26", "25", "33", "32", "35", "34", "VN", "VP", "EN"], "groups": [{"id": "mot", "name": "Motores (IBT-2)", "color": "#2e7d32"}, {"id": "enc", "name": "Encoders", "color": "#7b1fa2"}, {"id": "fc", "name": "Finales de carrera", "color": "#8d5524"}, {"id": "servo", "name": "Servos", "color": "#3949ab"}, {"id": "lidar", "name": "TFmini-S (pendiente)", "color": "#00838f"}, {"id": "acs", "name": "Corriente (ACS712)", "color": "#c62828"}], "blocks": [{"g": "acs", "side": "L", "title": "ACS712 · corriente de la pinza", "sub": "en serie con el + del servo de apertura", "opt": true, "pins": [{"n": "OUT", "to": "15", "serie": "10 kΩ", "shunt": "20 kΩ a GND", "lugar": "perforada · junto a la bornera D15"}, {"n": "VCC", "pwr": "5V"}, {"n": "GND", "pwr": "GND"}, {"n": "IP+", "note": "← riel de 6 V (buck 3)"}, {"n": "IP−", "note": "→ rojo del servo de apertura"}]}, {"g": "servo", "side": "L", "title": "Servo de apertura", "sub": "pinza · enchufe del servo", "pins": [{"n": "GND", "pwr": "GND", "color": "marrón"}, {"n": "V+", "note": "← IP− del ACS712", "color": "rojo"}, {"n": "S", "to": "4", "color": "naranja"}]}, {"g": "mot", "side": "L", "title": "IBT-2 de J3", "sub": "motor del codo", "pins": [{"n": "RPWM", "to": "16"}, {"n": "LPWM", "to": "17"}, {"n": "R_EN", "to": "23"}, {"n": "L_EN", "note": "unido a R_EN"}, {"n": "R_IS", "note": "sin conectar"}, {"n": "L_IS", "note": "sin conectar"}, {"n": "VCC", "pwr": "5V"}, {"n": "GND", "pwr": "GND"}, {"n": "M+", "note": "← blanco del motor J3", "color": "blanco"}, {"n": "M−", "note": "← amarillo del motor J3", "color": "amarillo"}, {"n": "B+ · B−", "note": "12 V de la barra de borneras"}]}, {"g": "enc", "side": "L", "title": "Motor J3: los 6 cables", "sub": "encoder SCX-555 a 3,3 V + motor", "pins": [{"n": "Vcc", "pwr": "3V3", "color": "verde"}, {"n": "GND", "pwr": "GND", "color": "azul"}, {"n": "A", "to": "18", "color": "negro"}, {"n": "B", "to": "19", "color": "rojo"}, {"n": "M+", "note": "→ IBT-2 de J3, borne M+", "color": "blanco"}, {"n": "M−", "note": "→ IBT-2 de J3, borne M−", "color": "amarillo"}]}, {"g": "mot", "side": "L", "title": "IBT-2 de J1", "sub": "motor de la base", "pins": [{"n": "RPWM", "to": "21"}, {"n": "LPWM", "to": "22"}, {"n": "R_EN", "to": "23", "shunt": "10 kΩ a GND", "lugar": "perforada: riel EN ↔ riel GND"}, {"n": "L_EN", "note": "unido a R_EN"}, {"n": "R_IS", "note": "sin conectar"}, {"n": "L_IS", "note": "sin conectar"}, {"n": "VCC", "pwr": "5V"}, {"n": "GND", "pwr": "GND"}, {"n": "M+", "note": "← blanco del motor J1", "color": "blanco"}, {"n": "M−", "note": "← amarillo del motor J1", "color": "amarillo"}, {"n": "B+ · B−", "note": "12 V de la barra de borneras"}]}, {"g": "servo", "side": "R", "title": "Servo de giro (J4)", "sub": "se mueve un poco al arrancar", "pins": [{"n": "GND", "pwr": "GND", "color": "marrón"}, {"n": "V+", "pwr": "6V", "color": "rojo"}, {"n": "S", "to": "14", "color": "naranja"}]}, {"g": "fc", "side": "R", "title": "Final de carrera J3", "sub": "microinterruptor", "pins": [{"n": "NA", "to": "27"}, {"n": "C", "pwr": "GND"}]}, {"g": "mot", "side": "R", "title": "IBT-2 de J2", "sub": "motor del hombro", "pins": [{"n": "RPWM", "to": "25"}, {"n": "LPWM", "to": "26"}, {"n": "R_EN", "to": "23"}, {"n": "L_EN", "note": "unido a R_EN"}, {"n": "R_IS", "note": "sin conectar"}, {"n": "L_IS", "note": "sin conectar"}, {"n": "VCC", "pwr": "5V"}, {"n": "GND", "pwr": "GND"}, {"n": "M+", "note": "← blanco del motor J2", "color": "blanco"}, {"n": "M−", "note": "← amarillo del motor J2", "color": "amarillo"}, {"n": "B+ · B−", "note": "12 V de la barra de borneras"}]}, {"g": "enc", "side": "R", "title": "Motor J2: los 6 cables", "sub": "encoder SCX-555 a 3,3 V + motor", "pins": [{"n": "Vcc", "pwr": "3V3", "color": "verde"}, {"n": "GND", "pwr": "GND", "color": "azul"}, {"n": "A", "to": "VP", "color": "negro"}, {"n": "B", "to": "VN", "color": "rojo"}, {"n": "M+", "note": "→ IBT-2 de J2, borne M+", "color": "blanco"}, {"n": "M−", "note": "→ IBT-2 de J2, borne M−", "color": "amarillo"}]}, {"g": "enc", "side": "R", "title": "Motor J1: los 6 cables", "sub": "encoder SCX-555 a 3,3 V + motor", "pins": [{"n": "Vcc", "pwr": "3V3", "color": "verde"}, {"n": "GND", "pwr": "GND", "color": "azul"}, {"n": "A", "to": "34", "color": "negro"}, {"n": "B", "to": "35", "color": "rojo"}, {"n": "M+", "note": "→ IBT-2 de J1, borne M+", "color": "blanco"}, {"n": "M−", "note": "→ IBT-2 de J1, borne M−", "color": "amarillo"}]}, {"g": "fc", "side": "R", "title": "Final de carrera J2", "sub": "microinterruptor", "pins": [{"n": "NA", "to": "33"}, {"n": "C", "pwr": "GND"}]}, {"g": "fc", "side": "R", "title": "Final de carrera J1", "sub": "microinterruptor", "pins": [{"n": "NA", "to": "32"}, {"n": "C", "pwr": "GND"}]}, {"g": "lidar", "side": "R", "title": "TFmini-S · pendiente", "sub": "izquierda · arriba del bumper", "opt": true, "pins": [{"n": "TX", "to": "13", "color": "verde"}, {"n": "GND", "pwr": "GND", "color": "negro"}, {"n": "VCC", "pwr": "5V", "color": "rojo"}, {"n": "RX", "note": "aislado", "color": "blanco"}]}]});
+</script>

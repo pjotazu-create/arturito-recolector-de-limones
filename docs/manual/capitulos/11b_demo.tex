@@ -1,0 +1,251 @@
+\chapter{La demo: cosecha desde la app Arturito}\label{cap:demo}
+
+La demo es el \textbf{viernes 4/12/2026} (antes 27/11) y es \textbf{afuera}. La guía de la R2 pide un banderín ArUco y
+una hilera de 2 o 3 arbolitos; el GPS (UP501, $\sigma \approx 21$~m) queda solo para la rúbrica. La navegación con el
+banderín y la hilera está hecha en la simulación (capítulo~\ref{cap:mision}), pero la FSM de \cod{mision} no está
+integrada con el puente ni con el brazo real. Por eso (decisión del grupo, 28/11) la demo es la \textbf{cosecha en el
+primer árbol desde la app}: el Móvil junto a la maceta, en modo \textbf{Recolector} (una parada) o \textbf{Rodear
+árbol} (4 paradas).
+
+\begin{idea}
+La cosecha corre en el \textbf{puente de la Pi} (\archivo{app/robot-bridge}, FastAPI en el puerto 18006; la misión en
+\archivo{collection\_mission.py}), que habla con los ESP32 por ROS~2 (micro-ROS) y usa los planificadores de
+\cod{pruebas-esp32}: \archivo{20-brazo-coordinado/tools/punta.py} (brazo) y \archivo{27-aruco-arbol/tools/ir\_a\_parada.py}
+(base). La app es solo la interfaz: elige el modo, muestra el estado y mantiene el mando vivo.
+\end{idea}
+
+\begin{peligro}[Desde el 1/12: estabilizar, no desarrollar]
+Hasta la demo, solo cambios mínimos, con constantes ajustables y fechadas al principio de
+\archivo{collection\_mission.py}, y con la copia anterior en la Pi (\archivo{*.antes\_*}). Criterio: \textbf{mejor
+saltear un limón que intentar un agarre dudoso o que la tarea se pare}. No se tocan la visión, las cámaras, el
+mástil, la TF ni el firmware.
+\end{peligro}
+
+\section{Cómo se conecta}
+
+\begin{itemize}
+  \item Al prender la Pi arranca solo \cod{arturito.service} (\archivo{\textasciitilde/arturito-bridge-0.9.0/arrancar\_pi.sh}):
+        agentes micro-ROS de la base y del brazo, la visión, el puente y el \textbf{buzzer}. Si la S3 arrancó en el
+        bootloader, la reinicia sola. \textbf{Esperar 1--2 minutos} antes del homing: con la Pi recién prendida
+        (carga $\sim$5) el homing se cortó una vez.
+  \item La app va en el \textbf{Poco X6 Pro} (App 0.15.9: siempre horizontal y con la pantalla siempre encendida; si
+        la pantalla se apaga, la pausa suelta el mando y corta la tarea). También está la 0.15.3 en la Xiaomi Pad~5.
+        Entra por \textbf{Tailscale}: \cod{http://100.116.96.71:18006} y la clave
+        (\archivo{\textasciitilde/arturito-bridge-0.4.0/data/.connection-token}).
+  \item La visión se prende \textbf{a pedido} de la app y tarda $\sim$21~s. Se apaga con
+        \archivo{\textasciitilde/vision\_estereo/scripts/parar\_vision.sh} (no deja procesos huérfanos).
+  \item Para cargar un cambio del puente: copiar el archivo (guardando el viejo como \archivo{.antes\_*}), cerrar
+        solo el puente y volver a lanzar \archivo{arrancar\_pi.sh}, que no relanza lo que ya corre:
+\begin{lstlisting}[language=consola]
+pkill -f "^/home/r2d2/arturito-bridge-0.4.1/.venv/bin/python run_pi.py"
+bash ~/arturito-bridge-0.9.0/arrancar_pi.sh
+\end{lstlisting}
+  \item Informes de cada misión: \archivo{\textasciitilde/arturito-bridge-0.4.0/data/missions/*.json} (hora UTC) y
+        \archivo{bridge.log} junto al puente, con cada comando al brazo (\cod{brazo << \ldots}) y cada corte
+        (\cod{brazo >> \ldots}).
+\end{itemize}
+
+\section{Los modos de la app}
+
+\begin{center}
+\begin{tabular}{@{}lp{11.5cm}@{}}
+\toprule
+\textbf{Modo} & \textbf{Qué hace} \\
+\midrule
+Manual & Base, brazo y pinza con joysticks. Homing del brazo manteniendo el botón (canasta → J1 a 100° plegado →
+  intermedio → reposo). Solo brazo y homing no exigen el HC-SR04 del frente ni los bumpers. \\
+Recolector & Una parada junto a la maceta: escanea, cosecha todos los limones que ve reubicando el Móvil y vuelve al
+  origen (sección~\ref{sec:recolector}). \\
+Rodear árbol & 4 paradas cada 90° alrededor del árbol, en arco; en cada una se corrige con el lidar, escanea y
+  cosecha lo que está en la zona segura (sección~\ref{sec:rodear}). \\
+Recolección & Con un cero (el limón más cercano o la pose): se acerca, cosecha lo medido y vuelve desandando el
+  camino. \\
+\bottomrule
+\end{tabular}
+\end{center}
+
+Antes de cualquier misión: \textbf{homing} del brazo, base armada, visión con profundidad y el Móvil con el
+\textbf{lidar} (TFmini-S, lateral izquierdo) mirando la maceta.
+
+\section{El lidar: ubicarse respecto de la maceta}
+
+El TFmini-S va a 14~cm del suelo, \textbf{19,1~cm adelante y 13~cm a la izquierda de J1}, y publica
+\topic{/range/lidar\_izq} (10~Hz, desde la WROOM, GPIO~13). Su lectura es $\approx D - 27{,}3$~cm, con $D$ la
+distancia de J1 al eje del árbol. El ajuste fino de la pinza se hizo con la maceta a 33~cm, así que:
+
+\begin{itemize}
+  \item \textbf{Los dos modos arrancan} con el lidar entre \textbf{20 y 60~cm} de la maceta (más de 60 puede no ser la
+        maceta; a menos de 20, al girar la esquina delantera puede rozarla). Fuera de eso no arrancan y piden
+        reubicar el Móvil.
+  \item Antes de escanear (y en cada parada de Rodear árbol) el Móvil \textbf{se corre solo} hasta dejar la lectura en
+        \textbf{32--34~cm}, con hasta \textbf{2 reintentos}. Si no lo logra, escanea igual. Margen de $\pm$1~mm
+        porque la lectura llega en \cod{float32} (32~cm $=$ 0,31999999).
+\end{itemize}
+
+\section{El modo Recolector, paso a paso}\label{sec:recolector}
+
+\begin{enumerate}
+  \item \textbf{Escaneo} de al menos \textbf{8~s} con el Móvil quieto (la app pide 3; con $\sim$2,5 imágenes/s son
+        $\sim$20). Se quedan los limones que tienen profundidad en el \textbf{60~\%} de las imágenes y son estables.
+        Las posiciones se guardan en el marco de la \textbf{odometría}: siguen valiendo después de mover la base.
+  \item Para cada limón, primero los que ya están en la zona buena y después el más cercano:
+  \begin{enumerate}
+    \item \textbf{Reubicarse} si hace falta: dejar el limón a \textbf{55~cm de J1} (zona 53--58~cm), simulando los
+          pasos reales de la base (no hace rectos de menos de 5~cm ni giros de menos de 1,5°). Marcha atrás corta y
+          lenta: atrás no hay sensores.
+    \item \textbf{Medir} otra vez desde ahí. Si \textbf{no se ve} (se movió, se cayó o quedó tapado), se saltea.
+    \item \textbf{Agarrar} con \cod{punta.py} (sección~\ref{sec:agarre}).
+    \item \textbf{Verificar}: si el limón sigue en el árbol o el brazo cortó, \textbf{un reintento}
+          (\cod{PICK\_TRIES} = 2) y después sigue con otro.
+  \end{enumerate}
+  \item Al terminar: brazo al reposo y \textbf{vuelta al origen} (marcha atrás: dejar espacio libre atrás).
+\end{enumerate}
+
+\section{El modo Rodear árbol}\label{sec:rodear}
+
+Desde un solo lado se alcanza $\sim$31~\% del arbolito; con \textbf{4 paradas cada 90°} alrededor, el 100~\%
+(simulación de alcance, 13/11). El Móvil va de una parada a la siguiente en \textbf{arco} alrededor del árbol (radio
+constante, menos giros en el lugar). En cada parada: corrección con el lidar, escaneo de 8~s y, para cada limón:
+
+\begin{itemize}
+  \item \textbf{Se saltea} si está a más de 85~cm de J1, \textbf{del otro lado del tronco} (con el centro del limón
+        según la visión: la pinza no pasa del tronco) o \textbf{fuera de la zona segura}.
+  \item La \textbf{zona segura} es donde se hizo el ajuste fino (11 puntos del 30/11), medida en lo que ve la visión
+        (centro del limón en el marco de J1, sin correcciones): \textbf{52--58~cm} de distancia, \textbf{8--51°} de
+        ángulo y \textbf{32,6--56,2~cm} de altura. La altura se filtra en el escaneo; distancia y ángulo, con la
+        medición final antes del agarre.
+  \item Si hace falta, se \textbf{reubica a 61~cm} de J1 en el punto corregido (alcance 59,5--62,5), que deja el limón
+        a $\sim$55~cm en la visión. Solo se eligen movimientos que de verdad lo dejen en alcance.
+  \item Con algo a menos de 35~cm al frente, el Móvil espera 5~s; si sigue, lo guarda como objeto y lo esquiva.
+\end{itemize}
+
+\begin{nota}[Por qué el alcance es tan angosto]
+El ajuste fino corrige \textbf{+8~cm adelante fijos}, pero con los 11 puntos lo que hace falta crece $\approx$
++0,55~cm por cada cm de distancia (error típico 1,4~cm contra 2,2 con el fijo). A 58--59~cm en la visión la pinza
+quedaba $\sim$2~cm corta. Antes de la demo se angostó el alcance; la corrección que dependa de la distancia queda para
+después.
+\end{nota}
+
+\section{El agarre}\label{sec:agarre}
+
+\begin{enumerate}
+  \item J1 gira primero; \textbf{ir frente al limón} a media velocidad (\cod{CON\_CARGA}).
+  \item \textbf{Entrada desde abajo} (desde el 1/12): la pinza, siempre horizontal, va a un punto \textbf{6~cm antes}
+        y \textbf{8~cm abajo} del limón, y \textbf{sube vertical} hasta él (así las ramas de arriba no la frenan).
+        Si el limón está a menos de $\sim$55~cm de J1 no hay salida desde abajo: el agarre se saltea con el mensaje
+        ``no se puede agarrar desde abajo: muy cerca de J1'' (no se intenta de frente).
+  \item Cierra la pinza, tira, sale y \textbf{pliega}: J2 46,7° y \textbf{J3 63°} en un tramo aparte, lento
+        (\cod{vel 0.25}). Con 64 el cuatro barras empujaba a J2 y el firmware la cortaba; J3 se traba en $\sim$66.
+  \item Gira J1 hasta la \textbf{canasta} (130°, plegado) y suelta.
+\end{enumerate}
+
+\begin{nota}[El punto de agarre]
+Sobre lo que da la visión se aplica el \textbf{modelo de la punta} con la biela nueva (\archivo{resultados/modelo\_biela.json}:
+brazo girado +11,7°, 17~mm de error medio) y el \textbf{ajuste fino} de 11 puntos (\archivo{ajuste\_agarre.json}):
+\textbf{+8,0~cm adelante, $\sim$+5,5~cm a la izquierda y +3,6~cm arriba}. El punto corregido queda $\sim$5,5~cm más
+lejos de J1 que el centro según la visión. Un agarre completo tarda $\sim$58~s.
+\end{nota}
+
+\section{Para que la cosecha no se corte}
+
+\begin{itemize}
+  \item Un movimiento cortado por \textbf{``sin cuentas''} se repite desde donde quedó, hasta 3 veces.
+  \item Antes de cada \cod{mv}, \cod{j} o \cod{h}, la misión \textbf{espera al brazo quieto} (si no, lo frena), y
+        frena los desvíos del firmware (``el camino recto sale de la franja'') como \cod{punta.py}.
+  \item Si falla un agarre, el brazo vuelve solo a la canasta (si tiene algo) o al reposo. La recuperación
+        \textbf{deja J1 donde está}.
+  \item El puente \textbf{corta el brazo} si J1 aprieta su final de carrera con el encoder a más de 6° (correa
+        saltada), salvo en el homing y con el joystick del brazo.
+  \item «Detener» también cancela la recuperación en curso, sin cortar el registro.
+  \item Si el homing encuentra a J2 y J3 fuera de la franja, el puente sube J2 y lo repite.
+\end{itemize}
+
+\begin{peligro}[Alimentación]
+\textbf{La Pi con la fuente oficial de 27~W.} La WROOM y la lógica de 5~V de los tres IBT-2 del brazo salen del USB
+de la Pi: el 30/11, con el power bank descargado, J1, J2 y J3 dejaron de moverse (la pinza y la base sí). Y la
+\textbf{LiPo cargada} ($\sim$12,6~V): con menos de $\sim$11~V los motores no tienen fuerza y a 10,5~V la base avisa
+\cod{BATERIA\_BAJA} y el puente corta la misión.
+\end{peligro}
+
+\section{El buzzer}
+
+Buzzer pasivo MH-FMD en la Pi (VCC al pin 17 de 3,3~V, GND al pin 9, I/O al pin 13 = GPIO~27), nodo
+\cod{mision/nodo\_buzzer}, lanzado por \archivo{arrancar\_pi.sh} (log \archivo{\textasciitilde/logs/buzzer.log}).
+Suena \textbf{solo cuando algo cambia} (prender con la seta apretada no pita):
+
+\begin{center}
+\begin{tabular}{@{}lp{10cm}@{}}
+\toprule
+\textbf{Sonido} & \textbf{Cuándo} \\
+\midrule
+\cod{emergencia} (agudo-grave, $\sim$2~s) & seta, vuelco o un bumper \\
+\cod{obstaculo} (3 pips cortos) & cualquier HC-SR04 a menos de 20~cm (donde frena la base); despejado a 25~cm \\
+\cod{enlace} (4 pips graves) & 3~s sin \topic{/base/estado} o \topic{/brazo/estado} (lo que la app muestra como ``Datos vencidos'') \\
+\cod{listo} (pip corto) & arranca el nodo o vuelve el enlace \\
+\cod{armada}, \cod{homing}, \cod{bateria} & la base se arma, el brazo toma el cero, la LiPo baja de 10,5~V \\
+\cod{mision}, \cod{fin} & a pedido por \topic{/buzzer/aviso} (el puente todavía no los manda) \\
+\bottomrule
+\end{tabular}
+\end{center}
+
+\section{Resultados}
+
+\begin{center}
+\begin{tabular}{@{}lp{12cm}@{}}
+\toprule
+\textbf{Fecha} & \textbf{Resultado} \\
+\midrule
+13/11 & Primera recolección autónoma completa con \cod{recolectar.py}: 95~s. \\
+23/11 & Recolector que se reubica: \textbf{3 de 3}; 4 misiones de 1 limón seguidas, todas en la canasta. \\
+25/11 & Recolector con 3 limones: 2 de 3 (J1 trabada en la canasta con la batería a 10,8~V). \\
+26/11 & Recolector con el lidar: 2 de 4 (al 2.º intento). Correa de J1 saltada dos veces; después, el brazo se rompió
+  y se reimprimió con una \textbf{biela nueva}. \\
+30/11 & Brazo nuevo: franja, modelo de la punta y ajuste fino rehechos. Rodear árbol: 4 paradas, 2 limones en la
+  canasta y vuelta al origen. \\
+1/12 & Rodear árbol \textbf{3 de 3} en 4 paradas, sin cortes del brazo (dos al 2.º intento: ramas que frenan la
+  pinza, un limón que se cayó). Entrada desde abajo: 3 de 3 con \cod{punta.py}. \textbf{Recolector completo con todo
+  lo nuevo: anduvo.} \\
+\bottomrule
+\end{tabular}
+\end{center}
+
+\section{El día de la demo}
+
+Guía completa: \archivo{docs/html/checklist\_demo.html}. Lo esencial:
+
+\begin{enumerate}
+  \item \textbf{El árbol:} limones a la altura de la zona segura (33--56~cm del piso), \textbf{sin hojas ni ramas
+        delante ni a los costados} de cada limón (una hoja delante gana la profundidad, y las ramas frenan la pinza).
+  \item LiPo y teléfono cargados; Pi con la fuente de 27~W; prenderla 5 minutos antes.
+  \item App conectada (sin ``Datos vencidos''), homing, base armada, visión con profundidad.
+  \item Móvil con el lidar mirando la maceta a 20--60~cm, y espacio libre atrás para la vuelta al origen.
+\end{enumerate}
+
+\begin{longtable}{@{}p{4.6cm} p{10.9cm}@{}}
+\toprule
+\textbf{Si pasa esto} & \textbf{Qué hacer} \\
+\midrule
+\endhead
+``Datos vencidos'' en la base & Se cayó el agente de la S3 (byte corrupto por el USB): \cod{bash \textasciitilde/scripts/agente\_base.sh}.
+  Si la S3 no publica con el USB presente: 12~V apagados, \cod{esptool --before default-reset --after hard-reset chip-id}
+  y el agente otra vez. \\
+El puente no arranca o no responde & Puertos de Fast DDS abandonados en \archivo{/dev/shm}: \cod{parar\_vision.sh},
+  \cod{fastdds shm clean} y \cod{arrancar\_pi.sh}. Si sigue, reiniciar la Pi. \\
+La visión no detecta & \cod{parar\_vision.sh} y pedirla de nuevo desde la app (tarda $\sim$21~s). \\
+El homing se corta al prender & Esperar 1--2 minutos y repetirlo. \\
+El brazo queda en la canasta & Joystick; si no sale, un \cod{mv} plegado con J1 sola. Sin cero: \cod{zq 130 46.8 63}
+  por \topic{/brazo/comando} y el homing. \\
+J1 empuja contra el tope & Correa saltada: el puente corta el brazo. Volver a poner la correa y homing. \\
+Limón salteado & Normal (fuera de la zona, del otro lado del tronco o muy cerca de J1): la misión sigue. \\
+Apagar & Desde la app, «Detener»; después \cod{sudo poweroff} en la Pi y los 12~V. \\
+\bottomrule
+\end{longtable}
+
+\section{Plan B: \cod{punta.py} por serie}
+
+Con la WROOM en el firmware \textbf{serie} (\archivo{brazo20\_serie\_homing\_j1\_8.bin}, 12~V apagados para
+flashear) y el puente parado (toma el puerto del brazo): \cod{punta.py} agarra con \cod{agarrar} o \cod{cosechar N}
+y tiene \cod{soltar}, \cod{abajo <mm> [<atrás>]}, \cod{tiron} y \cod{salir}. \cod{recolectar.py} (marcas ArUco)
+queda como plan~C, sin probar con el brazo nuevo.
+
+\input{capitulos/fotos_demo}

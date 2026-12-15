@@ -1,0 +1,272 @@
+\chapter{Cálculos y ensayos de las entregas}\label{cap:entregas}
+
+Este capítulo junta los cálculos, las mediciones y los resultados de las entregas de \textbf{Robótica~I} (el brazo,
+entregas 1 a 9) y de \textbf{Robótica~II} (el robot móvil, entregas 1 a 8) que no están en los capítulos anteriores.
+Los informes completos están en \archivo{docs/TPF R1/} y \archivo{docs/TPF R2/} (cuadernos de Colab). Donde algo cambió
+después de una entrega, se dice cómo quedó.
+
+\section{El recorrido de las entregas}
+
+\begin{longtable}{@{}l l p{4.2cm} p{7.6cm}@{}}
+\toprule
+\textbf{Entrega} & \textbf{Fecha} & \textbf{Tema} & \textbf{Lo que quedó en el robot} \\
+\midrule
+\endhead
+R1 E1 & 18/08 & Morfología y arquitectura & Brazo articulado + muñeca + pinza sobre una base móvil \\
+R1 E2 & 27/08 & Diseño preliminar & Pinza que agarra, tira y gira; carga de diseño de 200~g; esfera de trabajo de
+  $\varnothing$~300~mm \\
+R1 E3 & 13/09 & Cinemática directa & Modelo geométrico y DH con el cierre del cuatro barras (capítulo~\ref{cap:ik}) \\
+R1 E4 & 23/09 & Cinemática inversa & Método en dos etapas, recalculado con el balancín de 60~mm \\
+R1 E5 & 27/09 & Lazo abierto & Modelo de primer orden del 36GP-555 (sección~\ref{sec:e5}) \\
+R1 E6 & 04/10 & Lazo cerrado & Cascada P + PI con compensación de la zona muerta (sección~\ref{sec:e6}) \\
+R1 E7 & 18/10 & Diseño final y montaje & PLA con fibra de carbono, IBT-2, 36-555 en J2 y J3 \\
+R1 E8 & 01/11 & Visión artificial & YOLO26n en la Pi~5 y visión estéreo (capítulo~\ref{cap:vision}) \\
+R1 E9 & 27/11 & Integración & Informe final: cosecha autónoma y cumplimiento de objetivos (sección~\ref{sec:cumple}) \\
+R2 E1 & 30/08 & Arquitectura y sensores & Lectura de IMU, ultrasonidos, GPS y bumpers con ROS~2 \\
+R2 E2 & 27/09 & Plataforma & Madera de 10~mm, tracción diferencial con ruedas de 150~mm \\
+R2 E3 & 27/09 & Plataforma con baterías & Caja en T con tapa abisagrada y 3 bumpers \\
+R2 E4 & 04/10 & Actuadores y autonomía & 42GM-895H, IBT-2, LiPo 3S (sección~\ref{sec:traccion}; autonomía en el
+  capítulo~\ref{cap:potencia}) \\
+R2 E5 & — & Visión & Error 3D máximo de 17~mm en el laboratorio \\
+R2 E6 & — & Herramienta & La pinza (sección~\ref{sec:pinza-e9}) \\
+R2 E7 & 27/11 & App de celular & App Arturito y puente (sección~\ref{sec:app-e7}) \\
+R2 E8 & 4/12 & Entrega final & La demo (capítulo~\ref{cap:demo}) \\
+\bottomrule
+\end{longtable}
+
+\section{Cinemática directa por geometría (R1~E3)}
+
+Como Denavit-Hartenberg es para cadenas seriales, la E3 transformó el cuatro barras en un \textbf{brazo serial
+equivalente} de tres eslabones y lo resolvió de dos formas: por \textbf{geometría} y con \textbf{DH} hasta la muñeca
+$P_3$. El giro y la apertura de la pinza no cambian $P_3$. Por geometría, con $l$ el largo de los balancines y $\gamma =
+q_3 + (q_2 - \pi/2)$ el ángulo interno:
+\[
+L = \sqrt{l^2 + l_2^2 - 2\,l\,l_2\cos\gamma}, \qquad
+\alpha = \arcsin\frac{l\sin\gamma}{L}, \qquad
+\beta = \arccos\frac{L^2 + l^2 - l_4^2}{2\,L\,l}, \qquad
+q_{3O} = \alpha - \beta
+\]
+\[
+r = l_2\cos q_2 + l_3\cos(q_2 + q_{3O}), \quad z = h_1 + l_2\sin q_2 + l_3\sin(q_2 + q_{3O}), \quad
+x = r\cos q_1, \quad y = r\sin q_1
+\]
+Es la misma cinemática del capítulo~\ref{cap:ik}, escrita con los ángulos del dibujo de la E3. La inversa (E4) la
+recorre al revés en dos etapas: $q_1 = \operatorname{atan2}(y, x)$ y, en el plano del brazo, $q_2$ y $q_{3O}$; después
+se invierte el cuatro barras para obtener $q_3$. Como los balancines son iguales pero el brazo (350,22~mm) y el
+acoplador (338~mm) no, \textbf{no es un paralelogramo}: la relación entre $q_3$ y el antebrazo es no lineal.
+
+\begin{nota}[Medidas finales (R1~E9)]
+Altura del hombro $h_1 = 150$~mm, brazo $l_2 = 350{,}22$~mm, antebrazo hasta la muñeca $l_3 = 329{,}51$~mm, acoplador
+$l_4 = 338$~mm, pinza 190~mm. Con el balancín de 40~mm de las E3 y E4 el cuatro barras no cumplía Grashof y tenía puntos
+muertos; con el definitivo, el codo recorre $\approx$147° (antes 113°). Masas: brazo 515,9~g, antebrazo 362,6~g, 17
+piezas impresas 1177~g. Desde el 30/11 el modelo de la punta se recalibró con la biela nueva (17~mm de error medio).
+\end{nota}
+
+\section{Motores en lazo abierto (R1~E5)}\label{sec:e5}
+
+Se aplicó un PWM conocido y se midió la salida con el encoder (PCNT, $T_s = 10$~ms), sin corregir: barrido de PWM,
+escalón del 50~\%, escalera de $\pm$20 a 100~\% y rampas con y sin carga. Así se obtuvieron la zona muerta, la ganancia
+$K$ y la constante de tiempo $\tau$ del modelo $G(s) = K / (\tau s + 1)$.
+
+\begin{center}
+\resizebox{\textwidth}{!}{\begin{tabular}{@{}lll@{}}
+\toprule
+\textbf{Parámetro} & \textbf{Base: 36GP-555 + IBT-2 (S3)} & \textbf{Articulación: 5840-31ZY + L298N (WROOM)} \\
+\midrule
+Modelo $G(s)$ & $1{,}58 / (0{,}065\,s + 1)$ & $1{,}33 / (0{,}059\,s + 1)$ \\
+Rango lineal & 20--85~\% & 40--100~\% \\
+Zona muerta & 16~\% en vacío, 25~\% con carga & 20--40~\% (fricción del sinfín) \\
+Velocidad máxima & $\sim$145~rpm & $\sim$140~rpm (el L298N deja $\sim$9,6~V) \\
+PWM & 20~kHz & 1~kHz, modo freno (IN1/IN2) \\
+\bottomrule
+\end{tabular}}
+\end{center}
+
+Con carga, la curva del 36GP-555 baja en paralelo: 21~rpm menos al 50~\%, arranca recién al 25~\% y tarda 3,42~s en
+vez de 2,99~s en dar 3 vueltas. El lazo abierto no compensa nada de eso: de ahí el lazo cerrado de la E6. La
+\textbf{zona muerta} quedó como la principal no linealidad, y el firmware la compensa sumando el PWM mínimo según el
+sentido.
+
+\section{Lazo cerrado (R1~E6)}\label{sec:e6}
+
+\subsection{Torque que hace falta}
+Con el brazo extendido en horizontal y cada masa en su extremo más lejano (cota conservadora), con un limón de 200~g en
+la punta de la pinza:
+\[
+\tau_{J2} = g\left[m_1L_1 + m_2(L_1 + L_2) + (m_p + m_f)(L_1 + L_2 + L_p)\right] \approx 8{,}64~\text{N·m}
+\ (88{,}2~\text{kgf·cm})
+\]
+\[
+\tau_{J3} = g\left[m_2L_2 + (m_p + m_f)(L_2 + L_p)\right] \approx 3{,}83~\text{N·m}\ (39{,}1~\text{kgf·cm})
+\]
+con $m_1 = 0{,}516$~kg, $m_2 = 0{,}363$~kg, pinza $m_p = 0{,}322$~kg, limón $m_f = 0{,}2$~kg, $L_1 = 350{,}22$~mm,
+$L_2 = 329{,}52$~mm y $L_p = 190$~mm. En J1 (eje vertical) el peso no hace torque: cuenta la inercia. Masa móvil
+1,2~kg sin fruta. En la E6 J2 y J3 eran 5840 con sinfín; no levantaban el brazo montado y se cambiaron por 36-555 de
+58~rpm (22~kgf·cm) con engranajes 5:1.
+
+\subsection{Resolución de los encoders}
+\begin{center}
+\resizebox{\textwidth}{!}{\begin{tabular}{@{}llll@{}}
+\toprule
+\textbf{Articulación} & \textbf{Encoder} & \textbf{Cuentas por vuelta de salida} & \textbf{Resolución} \\
+\midrule
+J1 & Hall de 16 PPR en el eje del motor & $16 \times 50 \times 4 = 3200$ & 0,1125° \\
+J2 y J3 (en la E6) & Óptico 38S6G5 de 1000 PPR en el eje de salida & $1000 \times 4 = 4000$ & 0,09° \\
+\bottomrule
+\end{tabular}}
+\end{center}
+Hoy las tres articulaciones usan los encoders Hall de sus motores 36GP-555/36-555.
+
+\subsection{Diseño, ganancias y validación}
+Especificaciones: \textbf{sin sobrepico}, llegada a menos de 0,5° en \textbf{2~s} o menos y error final de
+\textbf{0,5°} o menos. El lazo de velocidad se diseñó para establecerse en 0,25~s sin sobrepico. Ganancias (las mismas en
+la simulación y en la placa):
+
+\begin{center}
+\resizebox{\textwidth}{!}{\begin{tabular}{@{}lllllll@{}}
+\toprule
+ & $K_p$ [\%/(°/s)] & $K_i$ [\%/°] & $K_{pp}$ [1/s] & Zona muerta & $v_\text{máx}$ & PWM máx. \\
+\midrule
+J1 (base) & 0,549 & 4 & 2 & 17~\% & 30~°/s & 40~\% \\
+J3 (codo) & 0,35 & 5 & 2 & $24 + 1{,}4\,\theta$~\% subiendo, 9~\% bajando & 25~°/s & 80~\% \\
+\bottomrule
+\end{tabular}}
+\end{center}
+
+\begin{center}
+\resizebox{\textwidth}{!}{\begin{tabular}{@{}llllll@{}}
+\toprule
+\textbf{Motor} & \textbf{Ensayo} & $M_p$ [\%] & $t_s$ [s] & $e_{ss}$ [°] & \textbf{RMSE sim.} [°] \\
+\midrule
+J1 & Posición $\pm$20° (20 escalones) & 0 & 1,71--1,77 & 0,27--0,30 & 0,49 \\
+J1 & Posición $\pm$20° con un limón & 0 & 1,67--1,75 & 0,22--0,32 & — \\
+J1 & Velocidad $\pm$20~°/s (80 escalones) & 3,9--7,1 & 0,33--0,38 & 0,14--0,54~°/s & — \\
+J3 & Posición $\pm$10° (2 × 12 escalones) & 0 & 0,96--1,92 & $\leq$ 0,29 & 1,07--1,26 \\
+\bottomrule
+\end{tabular}}
+\end{center}
+
+Las dos articulaciones cumplen. Entre repeticiones del mismo escalón, el tiempo de llegada varía $\pm$0,01~s (J1) y
+$\pm$0,01 a 0,02~s (J3). Frenando la base con la mano a 15~°/s, la velocidad bajó a 11,8~°/s y el PI la recuperó en
+$\approx$0,8~s. En el informe final (E9), la \textbf{repetibilidad del brazo} fue de \textbf{0,06° a 0,2°}. Los ángulos
+se verificaron con un instrumento externo: un doblez de 45° en una hoja (J1) y un inclinómetro (J3).
+
+\section{Diseño final del brazo (R1~E7 y E9)}\label{sec:pinza-e9}
+
+\begin{center}
+\resizebox{\textwidth}{!}{\begin{tabular}{@{}llll@{}}
+\toprule
+ & \textbf{J1 (base)} & \textbf{J2 y J3} & \textbf{Muñeca y pinza} \\
+\midrule
+Motor & 36GP-555, 160~rpm, 50:1 & 36-555, 58~rpm, 139:1 & 2 servos RDS3218 \\
+Transmisión & Correa GT2 18 → 84 (4,67:1) & Helicoidales dobles 15 → 75 (5:1) & — \\
+Driver & IBT-2 & IBT-2 & PWM del ESP32 (50~Hz) \\
+Tensión & 12~V & 12~V & 6~V (buck aparte) \\
+Rango de diseño & 45° a 225° & J2 $-25°$ a 135°, J3 $-50°$ a 50° & muñeca $\pm$90°, pinza 0--73~mm \\
+\bottomrule
+\end{tabular}}
+\end{center}
+
+\begin{itemize}
+  \item \textbf{Material:} PLA con fibra de carbono (Elegoo Neptune 4), con las capas a lo largo de los eslabones.
+  \item \textbf{Engranajes helicoidales dobles} (en ``V''): con los simples, el peso del brazo hacía saltar dientes y la
+        articulación perdía la posición sin que el encoder lo viera (está en el motor). Con dos hileras opuestas hay más
+        dientes en contacto y el empuje axial se compensa.
+  \item \textbf{Pinza:} dos dedos movidos por un servo con un brazo en estrella; un segundo servo gira toda la pinza
+        (J4). Mide $\approx$198 × 160 × 128~mm, \textbf{abre 73~mm} y sujeta firme un limón de 51~mm. Agarra, tira
+        2~cm para tensar el pedúnculo y gira para cortarlo.
+\end{itemize}
+
+\begin{center}
+\begin{tabular}{@{}p{7.2cm}p{7.6cm}@{}}
+\toprule
+\textbf{Problema} & \textbf{Solución} \\
+\midrule
+El cuatro barras con balancín de 40~mm se trababa (no era Grashof) & Balancín definitivo, más largo \\
+El 5840 con sinfín no levantaba el brazo; con resorte oscilaba & 36-555 con engranajes 5:1 \\
+El L298N pierde $\approx$2,4~V & IBT-2 en todos los motores \\
+La polea de J1 tenía 84 dientes y no 90 (7~\% de error) & Cuenta de grados corregida \\
+Se rompió el eje de J1 y había juego en los engranajes & Eje nuevo y helicoidales dobles (10/11) \\
+El servo de la pinza vibraba & Servo RDS3218 \\
+El brazo se rompió (26/11) & Reimpreso con una biela nueva; modelo y ajuste fino rehechos (30/11) \\
+\bottomrule
+\end{tabular}
+\end{center}
+
+\section{Tracción (R2~E4)}\label{sec:traccion}
+
+Caso desfavorable: robot de 8~kg, rodadura en suelo de huerto $C_{rr} = 0{,}1$, pendiente de 5° y la aceleración de la
+rampa del firmware ($a = 0{,}3$~m/s²):
+\[
+F = m\,g\,(C_{rr}\cos\theta + \sin\theta) + m\,a = 8 \cdot 9{,}81\,(0{,}1 \cdot 0{,}996 + 0{,}087) + 8 \cdot 0{,}3
+\approx 17{,}1~\text{N}
+\]
+\[
+\tau_\text{rueda} = \frac{F}{2}\,r = 8{,}6 \cdot 0{,}075 \approx 0{,}64~\text{N·m}\ (6{,}5~\text{kgf·cm}), \qquad
+\omega = \frac{v}{r} = 3{,}3~\text{rad/s} \approx 32~\text{rpm a } 0{,}25~\text{m/s}
+\]
+El \textbf{42GM-895H} con reducción 189:1 da 47~rpm (0,37~m/s) y \textbf{69~kgf·cm nominales} a 12~V: más de 10 veces lo
+calculado, lo que cubre el arranque, los pozos y la masa final incierta. Su encoder Hall de 11 PPR da 8316 cuentas por
+vuelta de la rueda. Se descartó el L298N (2~A por canal): cualquiera de estos motores pide 10~A con el rotor trabado;
+el IBT-2 aguanta 43~A.
+
+\section{La app y sus protecciones (R2~E7)}\label{sec:app-e7}
+
+\begin{center}
+\begin{tabular}{@{}p{3.6cm}p{5.2cm}p{6cm}@{}}
+\toprule
+\textbf{Tramo} & \textbf{Medio y protocolo} & \textbf{Qué viaja} \\
+\midrule
+Celular $\leftrightarrow$ Pi & Wi-Fi o datos, en la VPN Tailscale; HTTP y WebSocket & Órdenes, estado, imágenes, geocerca \\
+Dentro de la Pi & Tópicos de ROS~2 (DDS) & Velocidades, brazo, sensores, limones \\
+Pi $\leftrightarrow$ ESP32 & USB serie, micro-ROS (DDS-XRCE) & Los mismos tópicos, reducidos \\
+\bottomrule
+\end{tabular}
+\end{center}
+
+Un robot manejado por Wi-Fi tiene que frenar solo si se pierde la señal. Las protecciones están encadenadas y cada una
+es independiente de la anterior:
+
+\begin{center}
+\resizebox{\textwidth}{!}{\begin{tabular}{@{}lll@{}}
+\toprule
+\textbf{Si falta\ldots} & \textbf{Durante} & \textbf{Reacción} \\
+\midrule
+Una entrada del joystick de la app & 220~ms & El puente publica velocidad cero y frena el brazo \\
+Un mensaje en \topic{/cmd\_vel} & 300~ms & La S3 frena los motores sola (watchdog del firmware) \\
+Entradas de la app & 3~s & El puente cierra la sesión de mando \\
+El latido de la app en una misión & 1,25~s & El puente detiene la misión \\
+Telemetría en la app & 5~s & La app marca ``Datos vencidos'' y se reconecta \\
+\bottomrule
+\end{tabular}}
+\end{center}
+
+\textbf{Geocerca:} en la pantalla Mapa se dibuja un polígono tocando el mapa (la app rechaza lados cruzados), se guarda
+en el celular, se exporta como GeoJSON y se envía a la Pi. Al 1/12 el robot todavía no la usa para frenar: la posición
+viene del GPS ($\sigma \approx 21$~m), que no alcanza para eso.
+
+\section{Cumplimiento de objetivos}\label{sec:cumple}
+
+\begin{longtable}{@{}p{3.2cm}p{3.6cm}p{4.2cm}p{4.2cm}@{}}
+\toprule
+\textbf{Requisito} & \textbf{Criterio} & \textbf{Informe final (27/11)} & \textbf{Al 1/12} \\
+\midrule
+\endhead
+B4 · Detección & P y R $\geq$ 0,80 & P = 0,894, R = 0,832 & Detector v4 en el robot \\
+B5 · Localización & Error $\leq$ 35~mm & $\pm$16~mm lateral & Ajuste fino de 11 puntos con el brazo nuevo \\
+Zona de trabajo & Esfera de $\varnothing$~300~mm (E2) & Alcance hasta 666~mm; 100~\% con 4 paradas (simulado) & Rodear árbol en 4 paradas,
+  en el robot \\
+Control de posición & Sin sobrepico, $\leq$ 2~s, $\leq$ 0,5° & J1: 0~\%, 1,7~s, 0,3° & Igual \\
+Seguridad de la base & Frenar ante obstáculos & Frena a 20~cm; bumpers, seta, vuelco & + buzzer \\
+Cosecha autónoma & Detectar, agarrar, desprender y depositar & 2 de 3 & \textbf{3 de 3} (Rodear árbol) \\
+Navegación & Encontrar el árbol y rodearlo & Parcial: con marcas en la maceta & Con el lidar junto a la maceta;
+  banderín sin integrar \\
+Clasificación & Separar por tamaño & No & No \\
+\bottomrule
+\end{longtable}
+
+\begin{nota}[Lecciones (R1~E9)]
+Probar cada pieza sola antes de juntarla; cambiar un solo elemento por vez al buscar una falla; que algo funcione en
+vacío no garantiza que funcione con carga (el 5840 se veía bien en el banco); y las protecciones van en el
+microcontrolador, para que actúen aunque falle el programa de alto nivel.
+\end{nota}

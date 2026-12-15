@@ -1,0 +1,468 @@
+<!doctype html>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Potencia de Arturito</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=IBM+Plex+Mono:wght@400;500&family=IBM+Plex+Sans+Condensed:wght@500;600&family=IBM+Plex+Sans:wght@400;500;600&display=swap">
+<style>
+  :root {
+    --paper: #f2f5f3; --card: #ffffff; --ink: #17231f; --muted: #56655f; --rule: #c3cfca; --soft: #e4ebe7;
+    --w-power: #c2362c; --w-gnd: #2b3330; --w-motor: #6b4f2a; --w-supply: #cf7a12; --w-analog: #a8740a; --w-safety: #8646b8;
+    --sans: "IBM Plex Sans", "Segoe UI", system-ui, sans-serif;
+    --cond: "IBM Plex Sans Condensed", "Arial Narrow", "IBM Plex Sans", system-ui, sans-serif;
+    --mono: "IBM Plex Mono", ui-monospace, Menlo, monospace;
+  }
+  @media (prefers-color-scheme: dark) {
+    :root:not([data-theme="light"]) {
+      color-scheme: dark; --paper: #101614; --card: #18201d; --ink: #e2ebe7; --muted: #9aaaa4; --rule: #34423d; --soft: #1f2a26;
+      --w-power: #ef6a5e; --w-gnd: #c9d3cf; --w-motor: #c9a46a; --w-supply: #f0a24a; --w-analog: #e0b34a; --w-safety: #c08ae8;
+    }
+  }
+  :root[data-theme="dark"] {
+    color-scheme: dark; --paper: #101614; --card: #18201d; --ink: #e2ebe7; --muted: #9aaaa4; --rule: #34423d; --soft: #1f2a26;
+    --w-power: #ef6a5e; --w-gnd: #c9d3cf; --w-motor: #c9a46a; --w-supply: #f0a24a; --w-analog: #e0b34a; --w-safety: #c08ae8;
+  }
+  * { box-sizing: border-box; }
+  body { margin: 0; background: var(--paper); color: var(--ink); font-family: var(--sans); font-size: 15px; line-height: 1.55; }
+  .page { max-width: 1240px; margin: 0 auto; padding: 28px 16px 56px; display: grid; gap: 40px; }
+  header { display: grid; gap: 10px; }
+  .eyebrow { font-family: var(--mono); font-size: 12px; letter-spacing: .06em; text-transform: uppercase; color: var(--muted); }
+  h1 { font-family: var(--cond); font-weight: 600; font-size: clamp(28px, 4vw, 40px); line-height: 1.1; margin: 0; }
+  h2 { font-family: var(--cond); font-weight: 600; font-size: 22px; margin: 0; }
+  h3 { font-family: var(--cond); font-weight: 600; font-size: 17px; margin: 0; }
+  p { margin: 0; max-width: 75ch; }
+  .lede { color: var(--muted); }
+  code, .mono { font-family: var(--mono); font-size: .9em; }
+  section { display: grid; gap: 14px; }
+  .legend { display: flex; flex-wrap: wrap; gap: 14px; font-size: 13px; color: var(--muted); }
+  .legend i { display: inline-block; width: 22px; height: 4px; border-radius: 2px; vertical-align: 3px; margin-right: 6px; }
+  figure { margin: 0; display: grid; gap: 10px; }
+  .scroll { overflow-x: auto; background: var(--card); border: 1px solid var(--rule); border-radius: 6px; }
+  .scroll svg { display: block; min-width: 1100px; width: 100%; height: auto; }
+  figcaption { color: var(--muted); font-size: 13.5px; max-width: 95ch; }
+  svg text { font-family: var(--sans); fill: var(--ink); }
+  svg .t-title { font-family: var(--cond); font-weight: 600; font-size: 14px; }
+  svg .t-sub { font-size: 11.5px; fill: var(--muted); }
+  svg .t-pin { font-family: var(--mono); font-size: 11px; }
+  svg .box { fill: var(--card); stroke: var(--rule); stroke-width: 1.2; }
+  svg .box.safety { stroke: var(--w-safety); stroke-width: 1.8; }
+  svg .w { fill: none; stroke-width: 2.4; stroke-linecap: round; stroke-linejoin: round; }
+  svg .w.power { stroke: var(--w-power); stroke-width: 3.4; } svg .w.gnd { stroke: var(--w-gnd); stroke-width: 3.4; }
+  svg .w.motor { stroke: var(--w-motor); stroke-width: 3; } svg .w.supply { stroke: var(--w-supply); stroke-width: 2.8; }
+  svg .w.analog { stroke: var(--w-analog); } svg .w.safety { stroke: var(--w-safety); }
+  svg .bar { fill: none; stroke-width: 9; stroke-linecap: round; }
+  svg .bar.power { stroke: var(--w-power); } svg .bar.gnd { stroke: var(--w-gnd); }
+  svg .dot.power { fill: var(--w-power); } svg .dot.gnd { fill: var(--w-gnd); } svg .dot.safety { fill: var(--w-safety); }
+  svg .lbl.power text, svg .lbl-power { fill: var(--w-power); } svg .lbl.gnd text { fill: var(--w-gnd); }
+  svg .lbl.supply text { fill: var(--w-supply); } svg .lbl.analog text { fill: var(--w-analog); } svg .lbl.safety text { fill: var(--w-safety); }
+  svg image { border-radius: 4px; }
+  svg .t-term { font-family: var(--mono); font-size: 11.5px; font-weight: 500; }
+  svg .term { stroke: var(--card); stroke-width: 1.2; }
+  svg .term.power { fill: var(--w-power); } svg .term.gnd { fill: var(--w-gnd); }
+  svg .term.motor { fill: var(--w-motor); } svg .term.supply { fill: var(--w-supply); }
+  svg .term.safety { fill: var(--w-safety); } svg .term.muted { fill: var(--rule); }
+  .parts { display: grid; grid-template-columns: repeat(auto-fill, minmax(min(100%, 360px), 1fr)); gap: 16px; }
+  .part { display: grid; grid-template-columns: 110px 1fr; gap: 14px; background: var(--card); border: 1px solid var(--rule); border-radius: 6px; padding: 12px; align-items: start; }
+  .part img, .nofoto { width: 110px; height: 110px; object-fit: contain; background: #fff; border-radius: 4px; border: 1px solid var(--soft); }
+  .nofoto { display: grid; place-items: center; align-content: center; gap: 4px; font-size: 11px; color: #56655f; }
+  .nofoto svg { width: 80px; }
+  .part div { display: grid; gap: 6px; } .part p { font-size: 13.5px; }
+  .part .con { font-family: var(--mono); font-size: 12px; color: var(--muted); }
+  .tablewrap { overflow-x: auto; background: var(--card); border: 1px solid var(--rule); border-radius: 6px; }
+  table { border-collapse: collapse; width: 100%; font-size: 13.5px; }
+  th, td { text-align: left; padding: 7px 10px; border-bottom: 1px solid var(--soft); vertical-align: top; }
+  th { font: 600 11.5px var(--sans); letter-spacing: .05em; text-transform: uppercase; color: var(--muted); border-bottom-color: var(--rule); }
+  td.n { font-family: var(--mono); white-space: nowrap; }
+  .steps { margin: 0; padding-left: 22px; display: grid; gap: 8px; max-width: 95ch; }
+  .warn { border-left: 4px solid var(--w-power); background: var(--card); padding: 10px 14px; border-radius: 0 6px 6px 0; max-width: 95ch; }
+  .cols { display: grid; grid-template-columns: repeat(auto-fit, minmax(min(100%, 420px), 1fr)); gap: 24px; align-items: start; }
+  footer { color: var(--muted); font-size: 13px; border-top: 1px solid var(--rule); padding-top: 14px; }
+</style>
+
+<div class="page">
+  <header>
+    <div class="eyebrow">Grupo 2 · Arturito R2D2 · potencia v0.7 · 10/10/2026</div>
+    <h1>Potencia: cable por cable</h1>
+    <p class="lede">La LiPo 3S alimenta los motores directo, sin buck; el power bank, la Pi y las ESP32. Esta versión saca la térmica CHINT: el ON/OFF de los motores es el selector WEG, la protección el fusible de 20 A y la seta corta el + del bus de motores. Cada carga toma su par rojo/negro de dos borneras (estrella): si un cable se suelta, no se cae todo lo que viene después. Resumen general en <code>conexiones.html</code>; pines de señal en <code>placa_s3.html</code> y <code>placa_wroom.html</code>.</p>
+  </header>
+
+  <section aria-labelledby="h-diag">
+    <h2 id="h-diag">Diagrama de cableado</h2>
+    <div class="legend">
+      <span><i style="background:var(--w-power)"></i>+12 V LiPo</span>
+      <span><i style="background:var(--w-gnd)"></i>GND (negro)</span>
+      <span><i style="background:var(--w-motor)"></i>salida a motor</span>
+      <span><i style="background:var(--w-supply)"></i>5 V USB / 6 V servos</span>
+      <span><i style="background:var(--w-analog)"></i>medición</span>
+      <span><i style="background:var(--w-safety)"></i>EN y seta</span>
+    </div>
+    <figure>
+      <div class="scroll">
+        <svg viewBox="0 0 1400 980" role="img" aria-label="Cableado de potencia: LiPo, XT60, fusible de 20 A, el bloque A de la seta y el selector WEG hasta la bornera de +12 V; el negativo directo a la bornera GND. Desde las dos borneras, en estrella, cinco IBT-2 con sus motores, el buck de los servos, el voltímetro y el divisor de batería. Abajo a la izquierda, el power bank alimenta la Pi y la Pi a las dos ESP32 por USB; la S3 manda el EN de la tracción y lee el bloque B de la seta en el GPIO 47; la WROOM manda el EN del brazo; los GND de las ESP32 van a la bornera GND.">
+          <rect class="box" x="20" y="40" width="210" height="200" rx="6"></rect>
+          <image href="fotos/potencia/lipo.jpg" x="30" y="50" width="190" height="130" preserveAspectRatio="xMidYMid meet"></image>
+          <text class="t-title" x="32" y="200">1 · LiPo Zeee 3S 8000 mAh</text>
+          <text class="t-sub" x="32" y="216">9,9-12,6 V · 100C · sin BMS</text>
+          <text class="t-sub" x="32" y="231">cable de fábrica 12 AWG</text>
+          <rect class="box" x="270" y="60" width="120" height="160" rx="6"></rect>
+          <image href="fotos/potencia/xt60.jpg" x="300" y="66" width="60" height="100" preserveAspectRatio="xMidYMid meet"></image>
+          <text class="t-title" x="282" y="186">2 · XT60</text>
+          <text class="t-sub" x="282" y="201">hembra: batería</text>
+          <text class="t-sub" x="282" y="214">macho: robot</text>
+          <rect class="box safety" x="430" y="80" width="120" height="60" rx="6"></rect>
+          <rect x="458" y="103" width="64" height="14" rx="3" fill="none" stroke="var(--w-power)" stroke-width="2"></rect>
+          <path class="w power" d="M444 110 H536"></path>
+          <text class="t-title" x="442" y="98">3 · Fusible 20 A</text>
+          <text class="t-sub" x="442" y="133">pegado al XT60</text>
+          <rect class="box" x="880" y="50" width="170" height="110" rx="6"></rect>
+          <image href="fotos/potencia/selector_atras.jpg" x="886" y="60" width="62" height="92" preserveAspectRatio="xMidYMid meet"></image>
+          <text class="t-title" x="952" y="76">4 · Selector WEG</text>
+          <text class="t-sub" x="952" y="92">ON/OFF motores</text>
+          <text class="t-sub" x="952" y="107">1 bloque BC10</text>
+          <text class="t-sub" x="952" y="122">NA 3-4</text>
+          <text class="t-sub" x="952" y="137">10 A térmicos</text>
+          <path class="w power" d="M230 110 H270"></path><path class="w power" d="M390 110 H430"></path>
+          <path class="w power" d="M550 110 H590"></path>
+          <path class="w power" d="M770 110 H880"></path>
+          <path class="w power" d="M1050 110 H1090 V180 H840 V880"></path>
+          <rect class="box safety" x="590" y="40" width="180" height="140" rx="6"></rect>
+          <image href="fotos/potencia/hongo_atras.jpg" x="596" y="48" width="60" height="80" preserveAspectRatio="xMidYMid meet"></image>
+          <text class="t-title" x="662" y="64">18 · Seta</text>
+          <text class="t-sub" x="662" y="80">bloque A (NC):</text>
+          <text class="t-sub" x="662" y="95">corta el + de</text>
+          <text class="t-sub" x="662" y="110">todos los motores</text>
+          <text class="t-sub" x="600" y="150">bloque B: aviso al GPIO 47</text>
+          <text class="t-sub" x="600" y="166">cable grueso ida y vuelta</text>
+          <rect class="term power" x="586" y="106" width="8" height="8" rx="1.5"></rect>
+          <rect class="term power" x="766" y="106" width="8" height="8" rx="1.5"></rect>
+          <text class="t-pin lbl-power" x="578" y="102" text-anchor="middle">A1</text><text class="t-pin lbl-power" x="782" y="102" text-anchor="middle">A2</text>
+          <text class="t-pin" x="234" y="114" text-anchor="start">+</text>
+          <text class="t-pin lbl-power" x="868" y="102" text-anchor="middle">3</text><text class="t-pin lbl-power" x="1062" y="102" text-anchor="middle">4</text>
+          <g class="lbl power"><text class="t-pin" x="250" y="102" text-anchor="middle">rojo</text><text class="t-pin" x="825" y="128" text-anchor="middle">12 AWG</text></g>
+          <path class="w gnd" d="M230 190 H270"></path><path class="w gnd" d="M390 190 H800 V930"></path>
+          <g class="lbl gnd"><text class="t-pin" x="250" y="182" text-anchor="middle">negro</text><text class="t-pin" x="600" y="206" text-anchor="middle">negro 12 AWG · el fusible va solo en el +</text></g>
+          <path class="bar power" d="M840 180 V880"></path><path class="bar gnd" d="M800 190 V930"></path>
+          <text class="t-title" x="848" y="918">Bornera +12 V</text>
+          <text class="t-title" x="792" y="948" text-anchor="end">Bornera GND</text>
+          <text class="t-sub" x="792" y="964" text-anchor="end">(el − de todo, incluido el GND de las ESP32)</text>
+          <circle class="dot power" cx="840" cy="248" r="4.5"></circle>
+          <circle class="dot gnd" cx="800" cy="272" r="4.5"></circle>
+          <path class="w power" d="M840 248 H900"></path>
+          <path class="w gnd" d="M800 272 H833 a7 7 0 0 1 14 0 H900"></path>
+          <rect class="box" x="900" y="226" width="214" height="68" rx="6"></rect>
+          <text class="t-title" x="938" y="248">5 · Tracción izq.</text>
+          <text class="t-sub" x="938" y="264">IBT-2 · S3 PWM 4/5</text>
+          <text class="t-sub" x="938" y="279">B 14-16 · M 16 AWG</text>
+          <g class="lbl safety"><text class="t-pin" x="1108" y="220" text-anchor="end">EN ← EN-T</text></g>
+          <path class="w motor" d="M1114 248 H1150"></path><path class="w motor" d="M1114 272 H1150"></path>
+          <rect class="term power" x="896" y="244" width="8" height="8" rx="1.5"></rect>
+          <text class="t-term" x="908" y="252">B+</text>
+          <rect class="term gnd" x="896" y="268" width="8" height="8" rx="1.5"></rect>
+          <text class="t-term" x="908" y="276">B−</text>
+          <rect class="term motor" x="1110" y="244" width="8" height="8" rx="1.5"></rect>
+          <text class="t-term" x="1106" y="252" text-anchor="end">M+</text>
+          <rect class="term motor" x="1110" y="268" width="8" height="8" rx="1.5"></rect>
+          <text class="t-term" x="1106" y="276" text-anchor="end">M−</text>
+          <rect class="box" x="1150" y="226" width="230" height="68" rx="6"></rect>
+          <image href="fotos/potencia/motor_traccion.jpg" x="1154" y="230" width="52" height="60" preserveAspectRatio="xMidYMid meet"></image>
+          <text class="t-title" x="1212" y="252">Motor izq. 42GM-895H</text>
+          <text class="t-sub" x="1212" y="269">12 V · 5,5 A nom. · 10 A trabado</text>
+          <text class="t-pin" x="1212" y="285">rojo→M+ · negro→M−</text>
+          <circle class="dot power" cx="840" cy="343" r="4.5"></circle>
+          <circle class="dot gnd" cx="800" cy="367" r="4.5"></circle>
+          <path class="w power" d="M840 343 H900"></path>
+          <path class="w gnd" d="M800 367 H833 a7 7 0 0 1 14 0 H900"></path>
+          <rect class="box" x="900" y="321" width="214" height="68" rx="6"></rect>
+          <text class="t-title" x="938" y="343">6 · Tracción der.</text>
+          <text class="t-sub" x="938" y="359">IBT-2 · S3 PWM 6/7</text>
+          <text class="t-sub" x="938" y="374">B 14-16 · M 16 AWG</text>
+          <g class="lbl safety"><text class="t-pin" x="1108" y="315" text-anchor="end">EN ← EN-T</text></g>
+          <path class="w motor" d="M1114 343 H1150"></path><path class="w motor" d="M1114 367 H1150"></path>
+          <rect class="term power" x="896" y="339" width="8" height="8" rx="1.5"></rect>
+          <text class="t-term" x="908" y="347">B+</text>
+          <rect class="term gnd" x="896" y="363" width="8" height="8" rx="1.5"></rect>
+          <text class="t-term" x="908" y="371">B−</text>
+          <rect class="term motor" x="1110" y="339" width="8" height="8" rx="1.5"></rect>
+          <text class="t-term" x="1106" y="347" text-anchor="end">M+</text>
+          <rect class="term motor" x="1110" y="363" width="8" height="8" rx="1.5"></rect>
+          <text class="t-term" x="1106" y="371" text-anchor="end">M−</text>
+          <rect class="box" x="1150" y="321" width="230" height="68" rx="6"></rect>
+          <image href="fotos/potencia/motor_traccion.jpg" x="1154" y="325" width="52" height="60" preserveAspectRatio="xMidYMid meet"></image>
+          <text class="t-title" x="1212" y="347">Motor der. 42GM-895H</text>
+          <text class="t-sub" x="1212" y="364">12 V · 5,5 A nom. · 10 A trabado</text>
+          <text class="t-pin" x="1212" y="380">rojo→M+ · negro→M−</text>
+          <circle class="dot power" cx="840" cy="453" r="4.5"></circle>
+          <circle class="dot gnd" cx="800" cy="477" r="4.5"></circle>
+          <path class="w power" d="M840 453 H900"></path>
+          <path class="w gnd" d="M800 477 H833 a7 7 0 0 1 14 0 H900"></path>
+          <rect class="box" x="900" y="431" width="214" height="68" rx="6"></rect>
+          <text class="t-title" x="938" y="453">7 · Brazo J1</text>
+          <text class="t-sub" x="938" y="469">IBT-2 · WROOM PWM</text>
+          <text class="t-sub" x="938" y="484">B y M: 18 AWG</text>
+          <g class="lbl safety"><text class="t-pin" x="1108" y="425" text-anchor="end">EN ← EN-B</text></g>
+          <path class="w motor" d="M1114 453 H1150"></path><path class="w motor" d="M1114 477 H1150"></path>
+          <rect class="term power" x="896" y="449" width="8" height="8" rx="1.5"></rect>
+          <text class="t-term" x="908" y="457">B+</text>
+          <rect class="term gnd" x="896" y="473" width="8" height="8" rx="1.5"></rect>
+          <text class="t-term" x="908" y="481">B−</text>
+          <rect class="term motor" x="1110" y="449" width="8" height="8" rx="1.5"></rect>
+          <text class="t-term" x="1106" y="457" text-anchor="end">M+</text>
+          <rect class="term motor" x="1110" y="473" width="8" height="8" rx="1.5"></rect>
+          <text class="t-term" x="1106" y="481" text-anchor="end">M−</text>
+          <rect class="box" x="1150" y="431" width="230" height="68" rx="6"></rect>
+          <image href="fotos/potencia/motor_brazo.jpg" x="1154" y="435" width="52" height="60" preserveAspectRatio="xMidYMid meet"></image>
+          <text class="t-title" x="1212" y="457">J1 · 36GP-555 160 rpm</text>
+          <text class="t-sub" x="1212" y="474">1,3 A nom. · 10 A trabado</text>
+          <text class="t-pin" x="1212" y="490">blanco→M+ · amarillo→M−</text>
+          <circle class="dot power" cx="840" cy="548" r="4.5"></circle>
+          <circle class="dot gnd" cx="800" cy="572" r="4.5"></circle>
+          <path class="w power" d="M840 548 H900"></path>
+          <path class="w gnd" d="M800 572 H833 a7 7 0 0 1 14 0 H900"></path>
+          <rect class="box" x="900" y="526" width="214" height="68" rx="6"></rect>
+          <text class="t-title" x="938" y="548">8 · Brazo J2</text>
+          <text class="t-sub" x="938" y="564">IBT-2 · WROOM 25/26</text>
+          <text class="t-sub" x="938" y="579">B y M: 18 AWG</text>
+          <g class="lbl safety"><text class="t-pin" x="1108" y="520" text-anchor="end">EN ← EN-B</text></g>
+          <path class="w motor" d="M1114 548 H1150"></path><path class="w motor" d="M1114 572 H1150"></path>
+          <rect class="term power" x="896" y="544" width="8" height="8" rx="1.5"></rect>
+          <text class="t-term" x="908" y="552">B+</text>
+          <rect class="term gnd" x="896" y="568" width="8" height="8" rx="1.5"></rect>
+          <text class="t-term" x="908" y="576">B−</text>
+          <rect class="term motor" x="1110" y="544" width="8" height="8" rx="1.5"></rect>
+          <text class="t-term" x="1106" y="552" text-anchor="end">M+</text>
+          <rect class="term motor" x="1110" y="568" width="8" height="8" rx="1.5"></rect>
+          <text class="t-term" x="1106" y="576" text-anchor="end">M−</text>
+          <rect class="box" x="1150" y="526" width="230" height="68" rx="6"></rect>
+          <image href="fotos/potencia/motor_brazo.jpg" x="1154" y="530" width="52" height="60" preserveAspectRatio="xMidYMid meet"></image>
+          <text class="t-title" x="1212" y="552">J2 · 36-555 58 rpm</text>
+          <text class="t-sub" x="1212" y="569">1,3 A nom. · cae sin corriente</text>
+          <text class="t-pin" x="1212" y="585">blanco→M+ · amarillo→M−</text>
+          <circle class="dot power" cx="840" cy="643" r="4.5"></circle>
+          <circle class="dot gnd" cx="800" cy="667" r="4.5"></circle>
+          <path class="w power" d="M840 643 H900"></path>
+          <path class="w gnd" d="M800 667 H833 a7 7 0 0 1 14 0 H900"></path>
+          <rect class="box" x="900" y="621" width="214" height="68" rx="6"></rect>
+          <text class="t-title" x="938" y="643">9 · Brazo J3</text>
+          <text class="t-sub" x="938" y="659">IBT-2 · WROOM 16/17</text>
+          <text class="t-sub" x="938" y="674">B y M: 18 AWG</text>
+          <g class="lbl safety"><text class="t-pin" x="1108" y="615" text-anchor="end">EN ← EN-B</text></g>
+          <path class="w motor" d="M1114 643 H1150"></path><path class="w motor" d="M1114 667 H1150"></path>
+          <rect class="term power" x="896" y="639" width="8" height="8" rx="1.5"></rect>
+          <text class="t-term" x="908" y="647">B+</text>
+          <rect class="term gnd" x="896" y="663" width="8" height="8" rx="1.5"></rect>
+          <text class="t-term" x="908" y="671">B−</text>
+          <rect class="term motor" x="1110" y="639" width="8" height="8" rx="1.5"></rect>
+          <text class="t-term" x="1106" y="647" text-anchor="end">M+</text>
+          <rect class="term motor" x="1110" y="663" width="8" height="8" rx="1.5"></rect>
+          <text class="t-term" x="1106" y="671" text-anchor="end">M−</text>
+          <rect class="box" x="1150" y="621" width="230" height="68" rx="6"></rect>
+          <image href="fotos/potencia/motor_brazo.jpg" x="1154" y="625" width="52" height="60" preserveAspectRatio="xMidYMid meet"></image>
+          <text class="t-title" x="1212" y="647">J3 · 36-555 58 rpm</text>
+          <text class="t-sub" x="1212" y="664">1,3 A nom. · cae sin corriente</text>
+          <text class="t-pin" x="1212" y="680">blanco→M+ · amarillo→M−</text>
+          <circle class="dot power" cx="840" cy="748" r="4.5"></circle>
+          <circle class="dot gnd" cx="800" cy="772" r="4.5"></circle>
+          <path class="w power" d="M840 748 H900"></path>
+          <path class="w gnd" d="M800 772 H833 a7 7 0 0 1 14 0 H900"></path>
+          <rect class="box" x="900" y="724" width="214" height="72" rx="6"></rect>
+          <image href="fotos/potencia/buck3.jpg" x="940" y="730" width="54" height="44" preserveAspectRatio="xMidYMid meet"></image>
+          <text class="t-title" x="1000" y="740">10 · Buck 3</text>
+          <text class="t-sub" x="1000" y="756">12 → 6 V</text>
+          <text class="t-sub" x="1000" y="771">CC 5 A</text>
+          <text class="t-sub" x="940" y="789">18 AWG</text>
+          <path class="w supply" d="M1114 748 H1150"></path><path class="w gnd" d="M1114 772 H1150"></path>
+          <rect class="term power" x="896" y="744" width="8" height="8" rx="1.5"></rect>
+          <text class="t-term" x="908" y="752">IN+</text>
+          <rect class="term gnd" x="896" y="768" width="8" height="8" rx="1.5"></rect>
+          <text class="t-term" x="908" y="776">IN−</text>
+          <rect class="term supply" x="1110" y="744" width="8" height="8" rx="1.5"></rect>
+          <text class="t-term" x="1106" y="752" text-anchor="end">OUT+</text>
+          <rect class="term gnd" x="1110" y="768" width="8" height="8" rx="1.5"></rect>
+          <text class="t-term" x="1106" y="776" text-anchor="end">OUT−</text>
+          <g class="lbl supply"><text class="t-pin" x="1132" y="743" text-anchor="middle">6 V</text></g>
+          <rect class="box" x="1150" y="724" width="230" height="72" rx="6"></rect>
+          <image href="fotos/potencia/servo.jpg" x="1154" y="728" width="60" height="64" preserveAspectRatio="xMidYMid meet"></image>
+          <text class="t-title" x="1220" y="750">2 servos RDS3218</text>
+          <text class="t-sub" x="1220" y="766">apertura y giro de la pinza</text>
+          <text class="t-sub" x="1220" y="781">apertura: + por el ACS712</text>
+          <rect class="box" x="560" y="235" width="180" height="80" rx="6"></rect>
+          <image href="fotos/potencia/voltimetro.jpg" x="566" y="245" width="62" height="54" preserveAspectRatio="xMidYMid meet"></image>
+          <text class="t-title" x="636" y="262">12 · Voltímetro LED</text>
+          <text class="t-sub" x="636" y="278">2 hilos, 4,5-30 V</text>
+          <text class="t-sub" x="636" y="293">parar a 10,5 V</text>
+          <circle class="dot power" cx="840" cy="282" r="4.5"></circle><circle class="dot gnd" cx="800" cy="302" r="4.5"></circle>
+          <path class="w power" d="M840 282 H807 a7 7 0 0 0 -14 0 H740"></path><path class="w gnd" d="M800 302 H740"></path>
+          <rect class="box" x="560" y="345" width="180" height="70" rx="6"></rect>
+          <text class="t-title" x="572" y="367">13 · Divisor 100 k / 30 k</text>
+          <text class="t-sub" x="572" y="383">12,6 V → 2,91 V (sin capacitor)</text>
+          <text class="t-sub" x="572" y="398">en la perforada de la S3</text>
+          <circle class="dot power" cx="840" cy="362" r="4.5"></circle><circle class="dot gnd" cx="800" cy="400" r="4.5"></circle>
+          <path class="w power" d="M840 362 H807 a7 7 0 0 0 -14 0 H740"></path><path class="w gnd" d="M800 400 H740"></path>
+          <path class="w analog" d="M560 380 H470 V470"></path>
+          <g class="lbl analog"><text class="t-pin" x="476" y="440">GPIO 1</text></g>
+          <rect class="box" x="20" y="470" width="150" height="210" rx="6"></rect>
+          <image href="fotos/potencia/powerbank.jpg" x="30" y="478" width="50" height="150" preserveAspectRatio="xMidYMid meet"></image>
+          <text class="t-title" x="86" y="500">14 · Power</text><text class="t-title" x="86" y="517">bank</text>
+          <text class="t-sub" x="86" y="535">Xiaomi</text><text class="t-sub" x="86" y="550">5 V 3 A</text>
+          <text class="t-sub" x="30" y="650">cable USB-C propio,</text><text class="t-sub" x="30" y="665">una sola salida</text>
+          <rect class="box" x="210" y="520" width="130" height="80" rx="6"></rect>
+          <text class="t-title" x="222" y="546">15 · Raspberry Pi 5</text>
+          <text class="t-sub" x="222" y="563">ROS 2 · visión</text>
+          <text class="t-sub" x="222" y="578">no toca los 12 V</text>
+          <path class="w supply" d="M170 560 H210"></path>
+          <g class="lbl supply"><text class="t-pin" x="190" y="552" text-anchor="middle">USB-C</text></g>
+          <rect class="box" x="380" y="470" width="170" height="160" rx="6"></rect>
+          <image href="fotos/potencia/esp32_s3.jpg" x="386" y="478" width="70" height="92" preserveAspectRatio="xMidYMid meet"></image>
+          <text class="t-title" x="462" y="498">16 · ESP32-S3</text>
+          <text class="t-sub" x="462" y="514">base y seguridad</text>
+          <text class="t-pin" x="462" y="540">38 → EN</text><text class="t-pin" x="462" y="556">1 ← batería</text>
+          <text class="t-pin" x="462" y="572">47 ← seta B</text><text class="t-pin" x="390" y="600">GND → bornera</text>
+          <path class="w supply" d="M340 545 H380"></path>
+          <g class="lbl supply"><text class="t-pin" x="360" y="537" text-anchor="middle">USB</text></g>
+          <rect class="box" x="380" y="680" width="170" height="150" rx="6"></rect>
+          <image href="fotos/potencia/esp32_wroom.jpg" x="386" y="688" width="66" height="88" preserveAspectRatio="xMidYMid meet"></image>
+          <text class="t-title" x="460" y="708">17 · ESP32</text><text class="t-title" x="460" y="724">WROOM-32D</text>
+          <text class="t-sub" x="460" y="740">brazo</text>
+          <text class="t-pin" x="460" y="760">23 → EN-B</text><text class="t-pin" x="390" y="800">GND → bornera</text>
+          <path class="w supply" d="M275 600 V745 H380"></path>
+          <g class="lbl supply"><text class="t-pin" x="282" y="738">USB</text></g>
+          <path class="w gnd" d="M550 610 H575 V815"></path><path class="w gnd" d="M550 815 H800"></path>
+          <circle class="dot gnd" cx="575" cy="815" r="4"></circle><circle class="dot gnd" cx="800" cy="815" r="4.5"></circle>
+          <g class="lbl gnd"><text class="t-pin" x="690" y="808" text-anchor="middle">GND común (18 AWG)</text></g>
+          <path class="w safety" d="M550 540 H720 V690"></path>
+          <g class="lbl safety"><text class="t-pin" x="575" y="532" text-anchor="middle">38</text></g>
+          <circle class="dot safety" cx="720" cy="668" r="4"></circle>
+          <path class="w safety" d="M720 668 H730"></path>
+          <rect x="730" y="662" width="26" height="12" rx="2" fill="var(--card)" stroke="var(--ink)" stroke-width="1.4"></rect>
+          <text class="t-pin" x="743" y="657" text-anchor="middle">10 k</text>
+          <path class="w gnd" d="M756 668 H800"></path><circle class="dot gnd" cx="800" cy="668" r="4.5"></circle>
+          <path class="w safety" d="M550 572 H586"></path>
+          <rect class="box safety" x="586" y="556" width="120" height="32" rx="16"></rect>
+          <text class="t-pin" x="646" y="576" text-anchor="middle">seta B ↔ GND</text>
+          <rect class="box safety" x="610" y="690" width="160" height="40" rx="20"></rect>
+          <text class="t-pin" x="690" y="706" text-anchor="middle">EN-T → R_EN + L_EN</text><text class="t-pin" x="690" y="721" text-anchor="middle">de los 2 IBT-2 (5 y 6)</text>
+          <path class="w safety" d="M550 760 H590"></path>
+          <rect class="box safety" x="590" y="742" width="180" height="40" rx="20"></rect>
+          <text class="t-pin" x="680" y="758" text-anchor="middle">EN-B → los 3 IBT-2 del</text><text class="t-pin" x="680" y="773" text-anchor="middle">brazo (7-9) · 10 k a GND</text>
+        </svg>
+      </div>
+      <figcaption>Los saltos (⌒) son cruces sin contacto. <b>EN-T</b> y <b>EN-B</b> son la misma señal donde aparece el rótulo: no se dibujan los cables para no cruzar las borneras. La lógica de los IBT-2 (VCC 5 V, GND y PWM) sale de cada ESP32 y está en las páginas de las placas. Los números son los de las fichas de abajo.</figcaption>
+    </figure>
+  </section>
+
+
+  <section aria-labelledby="h-seta">
+    <h2 id="h-seta">La seta: corta los 12 V de los motores</h2>
+    <p>El <b>bloque A</b> (NC) va en serie con el + del bus, entre el fusible y el selector: al apretarla se quedan sin tensión los cinco IBT-2 y el buck de los servos. El <b>bloque B</b> (NC) une el GPIO 47 con GND y le avisa a la S3. La Pi, el power bank y las ESP32 siguen encendidos. Cable por cable, con foto de los tornillos: <code>seta.html</code>.</p>
+    <div class="cols">
+      <div class="tablewrap"><table>
+        <thead><tr><th>Situación</th><th>Bloque A</th><th>Bus 12 V</th><th>GPIO 47</th><th>Motores</th></tr></thead>
+        <tbody>
+          <tr><td>Seta suelta</td><td>cerrado</td><td class="n">12 V</td><td class="n">0 V</td><td>según la consigna</td></tr>
+          <tr><td><b>Seta apretada</b></td><td>abierto</td><td class="n">0 V</td><td class="n">3,3 V</td><td>sin tensión: rueda libre, J2 y J3 caen</td></tr>
+          <tr><td>Cable del bloque B cortado</td><td>cerrado</td><td class="n">12 V</td><td class="n">3,3 V</td><td>la S3 en EMERGENCIA: tracción apagada</td></tr>
+        </tbody>
+      </table></div>
+      <ul class="steps">
+        <li><b>El bloque está pensado para alterna</b> (<code>10(6)A 400V~</code>): 10 A en régimen y sin dato para continua. A 12 V corta bien una emergencia, pero cada corte con carga gasta los contactos y una NC soldada no corta. Usarla solo en emergencias (el ON/OFF diario es el selector, con los motores quietos) y probarla cada tanto: apretada, 0 V en la bornera +12 V.</li>
+        <li><b>Cable:</b> por el bloque A pasa toda la corriente de los motores. Ida y vuelta con cable grueso, lo más corto posible y que entre en el tornillo.</li>
+        <li><b>EN de la tracción:</b> ya no pasa por la seta. GPIO 38 → tira EN-T de la perforada (10 kΩ a GND, para que los IBT-2 queden apagados mientras la S3 arranca) → R_EN + L_EN de los dos IBT-2.</li>
+        <li><b>Al soltarla vuelven los 12 V:</b> la base sigue en EMERGENCIA hasta <code>r</code> y <code>armar</code>. La WROOM sigue armada por USB: <code>mision</code> la desarma al ver <code>SETA</code>; sin <code>mision</code>, mandar <code>desarmar</code> antes de soltar la seta o el brazo salta.</li>
+      </ul>
+    </div>
+  </section>
+
+  <section aria-labelledby="h-parts">
+    <h2 id="h-parts">Qué se conecta</h2>
+    <div class="parts">
+      <article class="part"><img src="fotos/potencia/lipo.jpg" alt="1 · LiPo Zeee 3S 8000 mAh" loading="lazy"><div><h3>1 · LiPo Zeee 3S 8000 mAh</h3><p>Batería de los motores. 100C y sin BMS: un corto entrega cientos de amperes. Se carga solo con el balanceador, fuera del robot.</p><p class="con">Sale: + rojo y − negro de 12 AWG → XT60 hembra. Balanceo JST-XH: libre, solo para cargar y medir celdas.</p></div></article>
+      <article class="part"><img src="fotos/potencia/xt60.jpg" alt="2 · Par de XT60" loading="lazy"><div><h3>2 · Par de XT60</h3><p>Reemplaza al Deans (no hay Deans hembra). La hembra (contactos tapados) va soldada a la batería; el macho, del lado del robot.</p><p class="con">Respetar el + marcado en el plástico. Termocontraíble en cada pata.</p></div></article>
+      <article class="part"><div class="nofoto"><svg viewBox="0 0 120 60" aria-hidden="true"><rect x="22" y="18" width="76" height="24" rx="4" fill="none" stroke="var(--w-power)" stroke-width="3"/><path d="M4 30 H116" stroke="var(--w-power)" stroke-width="3"/></svg><span>sin foto (ya lo tenés)</span></div><div><h3>3 · Fusible de auto 20 A</h3><p>La única protección contra un corto. Los de lámina son para continua hasta 32 V. Va en el cable rojo, lo más pegado posible al XT60 macho: el tramo antes del fusible no está protegido.</p><p class="con">Entra: + del XT60 macho. Sale: bloque A de la seta.</p></div></article>
+      <article class="part"><img src="fotos/potencia/selector_atras.jpg" alt="4 · Selector WEG (1 bloque BC10)" loading="lazy"><div><h3>4 · Selector WEG (1 bloque BC10)</h3><p>ON/OFF de los motores (H8); reemplaza a la térmica CHINT. Trae dos bloques con contacto NA 3-4 (foto de atrás; girado = cerrado): <b>se usa uno solo</b>, el otro queda libre. 10 A térmicos: alcanza para el promedio (~3 A) y los picos cortos (~15 A); tocarlo después de un rato de uso: si calienta, sumar el segundo bloque en paralelo.</p><p class="con">Entra al 3 desde el bloque A de la seta (que viene del fusible), sale del 4 a la bornera +12 V. Accionarlo con los motores quietos; para una emergencia está la seta.</p></div></article>
+      <article class="part"><img src="fotos/potencia/motor_traccion.jpg" alt="5-6 · IBT-2 y motores de tracción" loading="lazy"><div><h3>5-6 · IBT-2 y motores de tracción</h3><p>Cada IBT-2 con su propio par rojo/negro desde la bornera (estrella, no en cadena). Del motor: rojo a M+ y negro a M−, los dos motores igual. Si una rueda gira al revés, no se cambian cables: se corrige MOTOR_INVERTIDO / ENC_INVERTIDO en base_config.h.</p><p class="con">B+ ← bornera +12 V · B− ← bornera GND · rojo del motor → M+, negro → M− · R_EN+L_EN ← EN-T · RPWM/LPWM ← S3 4/5 (izq.) y 6/7 (der.) · encoder a la S3: ver la tabla de encoders.</p></div></article>
+      <article class="part"><img src="fotos/potencia/motor_brazo.jpg" alt="7-9 · IBT-2 y motores del brazo" loading="lazy"><div><h3>7-9 · IBT-2 y motores del brazo</h3><p>J1, J2 y J3, un IBT-2 cada uno. EN común en la WROOM 23 (EN-B), con 10 k a GND. J2 y J3 no se sostienen: el brazo cae al desarmar.</p><p class="con">B+ / B− desde la bornera con 18 AWG · blanco del motor → M+, amarillo → M− · RPWM/LPWM ← WROOM 21/22 (J1), 25/26 (J2), 16/17 (J3) · encoder a la WROOM: ver la tabla de encoders.</p></div></article>
+      <article class="part"><img src="fotos/potencia/buck3.jpg" alt="10 · Buck 3 (XL4016 LIZAO)" loading="lazy"><div><h3>10 · Buck 3 (XL4016 LIZAO)</h3><p>12 → 6 V para los servos. Ajustarlo sin carga con el multímetro (6,0 V) y la corriente en 5 A antes de conectar los servos.</p><p class="con">IN+ / IN− ← bornera · OUT+ / OUT− → riel de 6 V de la placa de la WROOM.</p></div></article>
+      <article class="part"><img src="fotos/potencia/servo.jpg" alt="Servos RDS3218 de la pinza" loading="lazy"><div><h3>Servos RDS3218 de la pinza</h3><p>Apertura y giro J4. Comparten GND con la WROOM (por la bornera GND).</p><p class="con">Rojo ← 6 V del buck 3 (el de apertura, a través del ACS712: IP+ ← 6 V, IP− → rojo) · marrón → GND · señal ← WROOM.</p></div></article>
+      <article class="part"><img src="fotos/potencia/voltimetro.jpg" alt="12 · Voltímetro LED" loading="lazy"><div><h3>12 · Voltímetro LED</h3><p>Muestra la tensión de la LiPo con los motores encendidos (va después del selector: apagado, no descarga la batería).</p><p class="con">Rojo ← bornera +12 V · negro ← bornera GND. Parar a 10,5 V.</p></div></article>
+      <article class="part"><img src="fotos/potencia/powerbank.jpg" alt="14 · Power bank Xiaomi PB2020MI" loading="lazy"><div><h3>14 · Power bank Xiaomi PB2020MI</h3><p>Alimenta la Pi y, a través de ella, las dos ESP32. Su negativo no se une al de la LiPo por cable: queda común por el USB y el GND de las ESP32.</p><p class="con">Cable USB-C propio → Pi 5. Una sola salida; no cargarlo mientras alimenta.</p></div></article>
+      <article class="part"><img src="fotos/potencia/esp32_s3.jpg" alt="16 · ESP32-S3 (base)" loading="lazy"><div><h3>16 · ESP32-S3 (base)</h3><p>Mide la batería (GPIO 1 por el divisor) y maneja el EN de la tracción (GPIO 38, con 10 k a GND). Lee el bloque B de la seta en el GPIO 47.</p><p class="con">GND → bornera GND con un cable propio (sin esto los PWM no tienen referencia).</p></div></article>
+      <article class="part"><img src="fotos/potencia/hongo_atras.jpg" alt="18 · Seta AdvanCon (2 bloques NC)" loading="lazy"><div><h3>18 · Seta AdvanCon (2 bloques NC)</h3><p>Dos bloques NC 1-2 apilados (foto de atrás), separados entre sí. El de arriba (A) corta el + del bus de 12 V por hardware: los cinco IBT-2 y el buck de los servos quedan sin tensión (rueda libre: no frena). El de abajo (B) avisa a la S3.</p><p class="con">A: fusible ↔ selector (3), cable grueso · B: GPIO 47 ↔ GND, directo a las borneras. Rótulo 10(6)A 400V~: solo emergencias. Tester: suelta = continuidad, apretada = abierto.</p></div></article>
+    </div>
+  </section>
+
+  <section aria-labelledby="h-cables">
+    <h2 id="h-cables">Cables</h2>
+    <div class="tablewrap"><table>
+      <thead><tr><th>Tramo</th><th>Calibre</th><th>Color</th><th>Notas</th></tr></thead>
+      <tbody>
+        <tr><td>LiPo → XT60 → fusible → seta (bloque A) → selector → bornera</td><td class="n">12-14 AWG</td><td>rojo / negro</td><td>Lo más corto posible (&lt; 30 cm). Pasa toda la corriente: hasta 20 A.</td></tr>
+        <tr><td>Bornera → IBT-2 de tracción (B+/B−)</td><td class="n">14-16 AWG</td><td>rojo / negro</td><td>Un par por driver; hasta 10 A trabado.</td></tr>
+        <tr><td>IBT-2 de tracción → motor</td><td class="n">16 AWG</td><td>los del motor</td><td>Trenzados, lejos de los cables de encoder.</td></tr>
+        <tr><td>Bornera → IBT-2 del brazo, buck 3</td><td class="n">18 AWG</td><td>rojo / negro</td><td>1,3 A nominal cada motor; el buck pide ~3 A a 12 V con los dos servos trabados.</td></tr>
+        <tr><td>GND de la S3 y de la WROOM → bornera GND</td><td class="n">18 AWG</td><td>negro</td><td>Un cable propio por placa. Sin esto los PWM no tienen referencia.</td></tr>
+        <tr><td>Voltímetro, divisor, EN, aviso de la seta (bloque B)</td><td class="n">22-26 AWG</td><td>cualquiera</td><td>Señal: corriente de mA.</td></tr>
+        <tr><td>Encoders (los 4 cables finos de cada motor)</td><td class="n">22-26 AWG</td><td>los del motor</td><td>Separados de los cables de motor; si se alargan, trenzar A y B con GND.</td></tr>
+      </tbody>
+    </table></div>
+  </section>
+
+  <section aria-labelledby="h-enc">
+    <h2 id="h-enc">Motores: los 6 cables de cada uno</h2>
+    <p>Cada motor trae 2 cables gruesos (motor, al IBT-2) y 4 finos (encoder, a la ESP32). Los 12 V nunca llegan a la ESP32: entran al IBT-2 por B+/B− y salen por M+/M−.</p>
+    <div class="tablewrap"><table>
+      <thead><tr><th>Motor</th><th>Motor + / −</th><th>Vcc encoder</th><th>GND encoder</th><th>A</th><th>B</th><th>RPWM · LPWM</th></tr></thead>
+      <tbody>
+        <tr><td>Tracción izq. (42GM-895H)</td><td>rojo → M+ · negro → M−</td><td>azul → 5 V S3</td><td>verde → GND</td><td>amarillo → S3 <b>15</b></td><td>blanco → S3 <b>16</b></td><td class="n">S3 4 · 5</td></tr>
+        <tr><td>Tracción der. (42GM-895H)</td><td>rojo → M+ · negro → M−</td><td>azul → 5 V S3</td><td>verde → GND</td><td>amarillo → S3 <b>17</b></td><td>blanco → S3 <b>18</b></td><td class="n">S3 6 · 7</td></tr>
+        <tr><td>J1 (36GP-555)</td><td>blanco → M+ · amarillo → M−</td><td>verde → <b>3V3</b> WROOM</td><td>azul → GND</td><td>negro → WROOM <b>34</b></td><td>rojo → WROOM <b>35</b></td><td class="n">WROOM 21 · 22</td></tr>
+        <tr><td>J2 (36-555)</td><td>blanco → M+ · amarillo → M−</td><td>verde → <b>3V3</b> WROOM</td><td>azul → GND</td><td>negro → WROOM <b>36 (VP)</b></td><td>rojo → WROOM <b>39 (VN)</b></td><td class="n">WROOM 25 · 26</td></tr>
+        <tr><td>J3 (36-555)</td><td>blanco → M+ · amarillo → M−</td><td>verde → <b>3V3</b> WROOM</td><td>azul → GND</td><td>negro → WROOM <b>18</b></td><td>rojo → WROOM <b>19</b></td><td class="n">WROOM 16 · 17</td></tr>
+      </tbody>
+    </table></div>
+    <ul>
+      <li><b>Tracción:</b> el encoder va a 5 V y trae pull-up de 10 kΩ a su Vcc, así que A y B salen a 5 V. Cada uno lleva <b>20 kΩ a GND</b> en la perforada de la S3 (queda en ~3,3 V). Antes de enchufar: sin alimentar, medir ≈ 10 kΩ de A y de B al azul; alimentado, girar despacio y ver que el alto no pase de 3,3 V.</li>
+      <li><b>Brazo:</b> el encoder SCX-555 va a <b>3V3, nunca a 5 V</b>. Trae pull-ups de 5,1 kΩ; 34, 35, 36 y 39 no tienen pull-up interno: medir que estén (si no, 10 kΩ a 3V3).</li>
+      <li>Los colores se invierten entre motores: en la tracción el azul es Vcc; en el brazo, GND. Verificar con el tester antes de alimentar.</li>
+      <li>Si una rueda o una articulación gira o cuenta al revés, no se cruzan cables: <code>MOTOR_INVERTIDO</code> / <code>ENC_INVERTIDO</code> en <code>base_config.h</code> o <code>brazo_config.h</code>.</li>
+    </ul>
+  </section>
+
+  <div class="cols">
+    <section aria-labelledby="h-xt60">
+      <h2 id="h-xt60">Cambiar el Deans por el XT60</h2>
+      <p class="warn"><b>Cortar de a un cable.</b> Si la pinza toca los dos a la vez, hace un corto con una batería de 100C sin BMS.</p>
+      <ol class="steps">
+        <li>LiPo a media carga (~11,4 V), mesa sin objetos metálicos sueltos.</li>
+        <li>Cortar el rojo pegado al Deans y aislar la punta con cinta. Recién después, el negro.</li>
+        <li>Meter el termocontraíble en cada cable <b>antes</b> de soldar.</li>
+        <li>Pelar ~5 mm, estañar el cable y la copa del XT60 <b>hembra</b>. Si la hembra ya trae cable, desoldarlo y soldar directo el de la LiPo (una unión menos).</li>
+        <li>Rojo al terminal marcado <b>+</b> en el plástico. Soldar de a uno, con la otra punta todavía aislada.</li>
+        <li>Correr el termocontraíble y calentarlo. Medir con el tester en el XT60: + rojo, ~11,4 V.</li>
+        <li>El macho va al portafusible del lado del robot, con el cable más corto posible.</li>
+      </ol>
+    </section>
+
+    <section aria-labelledby="h-orden">
+      <h2 id="h-orden">Orden de armado y primera prueba</h2>
+      <ol class="steps">
+        <li>Armar el tronco <b>sin</b> la LiPo: XT60 macho → fusible → seta (bloque A) → selector (3-4) → bornera +; negro → bornera GND.</li>
+        <li>Con el tester en continuidad: selector en OFF, + y GND de la bornera abiertos; en ON, la bornera + tiene continuidad con el + del XT60; en ON con la seta apretada, abierto otra vez. Entre + y GND, nunca continuidad.</li>
+        <li>Ajustar el buck 3 a 6,0 V sin carga (con una fuente de laboratorio o con la LiPo y nada más conectado).</li>
+        <li>Conectar voltímetro y divisor. Selector en OFF, enchufar la LiPo: el voltímetro apagado. ON: tiene que marcar la tensión de la LiPo. Medir el GPIO 1 del divisor: ≤ 2,7 V.</li>
+        <li>Selector en OFF. Conectar los IBT-2 de tracción y sus motores; GND de la S3 a la bornera; EN desde el GPIO 38 (tira EN-T); bloque B de la seta al GPIO 47.</li>
+        <li>Power bank → Pi → S3. Ruedas en el aire, selector en ON, <code>armar</code> y velocidad baja. Apretar la seta: el voltímetro se apaga y las ruedas se sueltan.</li>
+        <li>Después, uno por vez: IBT-2 del brazo, buck 3 y servos.</li>
+      </ol>
+    </section>
+  </div>
+
+  <section aria-labelledby="h-pend">
+    <h2 id="h-pend">Pendiente</h2>
+    <ul class="steps">
+      <li>Portafusible para el fusible de 20 A, si no vino con él.</li>
+    </ul>
+  </section>
+
+  <footer>19/10/2026: la seta pasa a ir entre el fusible y el selector, el selector usa un solo bloque y salen los capacitores del bus. Generado el 10/10/2026 a partir de <code>CONEXIONES.md</code> v0.6, con la térmica CHINT reemplazada por el selector WEG. Fotos recortadas en <code>docs/fotos/potencia/</code>.</footer>
+</div>
