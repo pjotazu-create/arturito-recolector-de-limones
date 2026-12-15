@@ -1,0 +1,422 @@
+<?xml version="1.0"?>
+<!-- Hilera de limoneros para la opción B de la guía R2: 4 plantas por lado (la guía pide >= 4 en un lateral), pasillo
+     a lo largo de +x con el robot arrancando en el origen, 2 obstáculos en el pasillo entre las marcas de parada
+     (x = 2,0 / 3,5; y = 0,25 / -0,28: tapan el camino del robot por el centro, pero dejan pasar por el
+     otro lado con el robot a ±0,25 m, el carril de esquive entre las copas) y punto de regreso en x = 7,5 m.
+     Plantas a y = ±0,70 m: con el robot centrado, los limones quedan a ~0,45 m del eje de J1 (esfera de trabajo de R1:
+     r = 450 mm) y las copas (r = 0,22 m) dejan un pasillo de ~0,96 m. -->
+<sdf version="1.9">
+  <world name="hilera">
+    <physics name="1ms" type="ignored">
+      <max_step_size>0.001</max_step_size>
+      <real_time_factor>1.0</real_time_factor>
+    </physics>
+    <plugin filename="gz-sim-physics-system" name="gz::sim::systems::Physics"/>
+    <plugin filename="gz-sim-user-commands-system" name="gz::sim::systems::UserCommands"/>
+    <plugin filename="gz-sim-scene-broadcaster-system" name="gz::sim::systems::SceneBroadcaster"/>
+    <plugin filename="gz-sim-sensors-system" name="gz::sim::systems::Sensors">
+      <render_engine>ogre2</render_engine>
+    </plugin>
+    <plugin filename="gz-sim-imu-system" name="gz::sim::systems::Imu"/>
+    <plugin filename="gz-sim-navsat-system" name="gz::sim::systems::NavSat"/>
+
+    <!-- FIUNA, San Lorenzo (aproximado): el GPS simulado da coordenadas de ahí; x = este, y = norte -->
+    <spherical_coordinates>
+      <surface_model>EARTH_WGS84</surface_model>
+      <world_frame_orientation>ENU</world_frame_orientation>
+      <latitude_deg>-25.3320</latitude_deg>
+      <longitude_deg>-57.5190</longitude_deg>
+      <elevation>120</elevation>
+      <heading_deg>0</heading_deg>
+    </spherical_coordinates>
+
+    <!-- Luz ambiente alta: con la de por defecto la mitad de abajo de los limones quedaba muy oscura y YOLO (entrenado
+         con fotos bien iluminadas) no los reconocía -->
+    <scene>
+      <ambient>0.7 0.7 0.7 1</ambient>
+      <background>0.8 0.85 0.9 1</background>
+    </scene>
+
+    <light type="directional" name="sol">
+      <cast_shadows>true</cast_shadows>
+      <pose>0 0 10 0 0 0</pose>
+      <diffuse>0.9 0.9 0.85 1</diffuse>
+      <specular>0.2 0.2 0.2 1</specular>
+      <direction>-0.4 0.3 -0.9</direction>
+    </light>
+
+    <model name="suelo">
+      <static>true</static>
+      <link name="link">
+        <collision name="c"><geometry><plane><normal>0 0 1</normal><size>30 30</size></plane></geometry></collision>
+        <visual name="v">
+          <geometry><plane><normal>0 0 1</normal><size>30 30</size></plane></geometry>
+          <material><ambient>0.9 0.9 0.9 1</ambient><diffuse>1 1 1 1</diffuse><specular>0.15 0.15 0.15 1</specular><pbr><metal><albedo_map>model://texturas/tierra.png</albedo_map><roughness>0.95</roughness><metalness>0</metalness></metal></pbr></material>
+        </visual>
+      </link>
+    </model>
+
+    <include>
+      <name>limonero_izq_1</name>
+      <uri>model://limonero</uri>
+      <pose>1.5 0.7 0 0 0 0.0</pose>
+    </include>
+    <include>
+      <name>limonero_izq_2</name>
+      <uri>model://limonero</uri>
+      <pose>3.0 0.7 0 0 0 0.7</pose>
+    </include>
+    <include>
+      <name>limonero_izq_3</name>
+      <uri>model://limonero</uri>
+      <pose>4.5 0.7 0 0 0 1.4</pose>
+    </include>
+    <include>
+      <name>limonero_izq_4</name>
+      <uri>model://limonero</uri>
+      <pose>6.0 0.7 0 0 0 2.1</pose>
+    </include>
+    <include>
+      <name>limonero_der_1</name>
+      <uri>model://limonero</uri>
+      <pose>1.5 -0.7 0 0 0 0.0</pose>
+    </include>
+    <include>
+      <name>limonero_der_2</name>
+      <uri>model://limonero</uri>
+      <pose>3.0 -0.7 0 0 0 0.7</pose>
+    </include>
+    <include>
+      <name>limonero_der_3</name>
+      <uri>model://limonero</uri>
+      <pose>4.5 -0.7 0 0 0 1.4</pose>
+    </include>
+    <include>
+      <name>limonero_der_4</name>
+      <uri>model://limonero</uri>
+      <pose>6.0 -0.7 0 0 0 2.1</pose>
+    </include>
+
+    <model name="obstaculo_caja">
+      <static>true</static>
+      <pose>2.0 0.25 0.15 0 0 0</pose>
+      <link name="link">
+        <collision name="c"><geometry><box><size>0.25 0.25 0.3</size></box></geometry></collision>
+        <visual name="v"><geometry><box><size>0.25 0.25 0.3</size></box></geometry><material><ambient>0.6 0.4 0.2 1</ambient><diffuse>0.6 0.4 0.2 1</diffuse></material></visual>
+      </link>
+    </model>
+    <model name="obstaculo_balde">
+      <static>true</static>
+      <pose>3.5 -0.28 0.15 0 0 0</pose>
+      <link name="link">
+        <collision name="c"><geometry><cylinder><radius>0.13</radius><length>0.3</length></cylinder></geometry></collision>
+        <visual name="v"><geometry><cylinder><radius>0.13</radius><length>0.3</length></cylinder></geometry><material><ambient>0.1 0.3 0.8 1</ambient><diffuse>0.1 0.3 0.8 1</diffuse></material></visual>
+      </link>
+    </model>
+
+    <!-- Limones cosechables: 3 por árbol de la fila izquierda (la que alcanza el brazo), del lado del pasillo, entre
+         0,25 y 0,46 m; algunos semitapados por la copa. Sin gravedad ni colisión: flotan donde están y la pinza no los
+         empuja. limones_sim los lleva con la pinza (set_pose) mientras están agarrados. -->
+    <model name="limon_1">
+      <pose>1.500 0.474 0.320 0 0 0</pose>
+      <link name="link">
+        <gravity>false</gravity>
+        <inertial><mass>0.1</mass><inertia><ixx>3e-5</ixx><iyy>3e-5</iyy><izz>3e-5</izz></inertia></inertial>
+        <visual name="v">
+          <geometry><ellipsoid><radii>0.028 0.028 0.034</radii></ellipsoid></geometry>
+          <material><ambient>0.9 0.9 0.9 1</ambient><diffuse>1 1 1 1</diffuse><specular>0.15 0.15 0.15 1</specular><pbr><metal><albedo_map>model://texturas/limon.png</albedo_map><roughness>0.5</roughness><metalness>0</metalness></metal></pbr></material>
+        </visual>
+      </link>
+    </model>
+    <model name="limon_2">
+      <pose>1.600 0.498 0.420 0 0 0</pose>
+      <link name="link">
+        <gravity>false</gravity>
+        <inertial><mass>0.1</mass><inertia><ixx>3e-5</ixx><iyy>3e-5</iyy><izz>3e-5</izz></inertia></inertial>
+        <visual name="v">
+          <geometry><ellipsoid><radii>0.028 0.028 0.034</radii></ellipsoid></geometry>
+          <material><ambient>0.9 0.9 0.9 1</ambient><diffuse>1 1 1 1</diffuse><specular>0.15 0.15 0.15 1</specular><pbr><metal><albedo_map>model://texturas/limon.png</albedo_map><roughness>0.5</roughness><metalness>0</metalness></metal></pbr></material>
+        </visual>
+      </link>
+    </model>
+    <model name="limon_3">
+      <pose>1.380 0.571 0.280 0 0 0</pose>
+      <link name="link">
+        <gravity>false</gravity>
+        <inertial><mass>0.1</mass><inertia><ixx>3e-5</ixx><iyy>3e-5</iyy><izz>3e-5</izz></inertia></inertial>
+        <visual name="v">
+          <geometry><ellipsoid><radii>0.028 0.028 0.034</radii></ellipsoid></geometry>
+          <material><ambient>0.9 0.9 0.9 1</ambient><diffuse>1 1 1 1</diffuse><specular>0.15 0.15 0.15 1</specular><pbr><metal><albedo_map>model://texturas/limon.png</albedo_map><roughness>0.5</roughness><metalness>0</metalness></metal></pbr></material>
+        </visual>
+      </link>
+    </model>
+    <model name="limon_4">
+      <pose>3.040 0.470 0.400 0 0 0</pose>
+      <link name="link">
+        <gravity>false</gravity>
+        <inertial><mass>0.1</mass><inertia><ixx>3e-5</ixx><iyy>3e-5</iyy><izz>3e-5</izz></inertia></inertial>
+        <visual name="v">
+          <geometry><ellipsoid><radii>0.028 0.028 0.034</radii></ellipsoid></geometry>
+          <material><ambient>0.9 0.9 0.9 1</ambient><diffuse>1 1 1 1</diffuse><specular>0.15 0.15 0.15 1</specular><pbr><metal><albedo_map>model://texturas/limon.png</albedo_map><roughness>0.5</roughness><metalness>0</metalness></metal></pbr></material>
+        </visual>
+      </link>
+    </model>
+    <model name="limon_5">
+      <pose>2.900 0.511 0.300 0 0 0</pose>
+      <link name="link">
+        <gravity>false</gravity>
+        <inertial><mass>0.1</mass><inertia><ixx>3e-5</ixx><iyy>3e-5</iyy><izz>3e-5</izz></inertia></inertial>
+        <visual name="v">
+          <geometry><ellipsoid><radii>0.028 0.028 0.034</radii></ellipsoid></geometry>
+          <material><ambient>0.9 0.9 0.9 1</ambient><diffuse>1 1 1 1</diffuse><specular>0.15 0.15 0.15 1</specular><pbr><metal><albedo_map>model://texturas/limon.png</albedo_map><roughness>0.5</roughness><metalness>0</metalness></metal></pbr></material>
+        </visual>
+      </link>
+    </model>
+    <model name="limon_6">
+      <pose>3.120 0.571 0.460 0 0 0</pose>
+      <link name="link">
+        <gravity>false</gravity>
+        <inertial><mass>0.1</mass><inertia><ixx>3e-5</ixx><iyy>3e-5</iyy><izz>3e-5</izz></inertia></inertial>
+        <visual name="v">
+          <geometry><ellipsoid><radii>0.028 0.028 0.034</radii></ellipsoid></geometry>
+          <material><ambient>0.9 0.9 0.9 1</ambient><diffuse>1 1 1 1</diffuse><specular>0.15 0.15 0.15 1</specular><pbr><metal><albedo_map>model://texturas/limon.png</albedo_map><roughness>0.5</roughness><metalness>0</metalness></metal></pbr></material>
+        </visual>
+      </link>
+    </model>
+    <model name="limon_7">
+      <pose>4.470 0.465 0.360 0 0 0</pose>
+      <link name="link">
+        <gravity>false</gravity>
+        <inertial><mass>0.1</mass><inertia><ixx>3e-5</ixx><iyy>3e-5</iyy><izz>3e-5</izz></inertia></inertial>
+        <visual name="v">
+          <geometry><ellipsoid><radii>0.028 0.028 0.034</radii></ellipsoid></geometry>
+          <material><ambient>0.9 0.9 0.9 1</ambient><diffuse>1 1 1 1</diffuse><specular>0.15 0.15 0.15 1</specular><pbr><metal><albedo_map>model://texturas/limon.png</albedo_map><roughness>0.5</roughness><metalness>0</metalness></metal></pbr></material>
+        </visual>
+      </link>
+    </model>
+    <model name="limon_8">
+      <pose>4.590 0.571 0.250 0 0 0</pose>
+      <link name="link">
+        <gravity>false</gravity>
+        <inertial><mass>0.1</mass><inertia><ixx>3e-5</ixx><iyy>3e-5</iyy><izz>3e-5</izz></inertia></inertial>
+        <visual name="v">
+          <geometry><ellipsoid><radii>0.028 0.028 0.034</radii></ellipsoid></geometry>
+          <material><ambient>0.9 0.9 0.9 1</ambient><diffuse>1 1 1 1</diffuse><specular>0.15 0.15 0.15 1</specular><pbr><metal><albedo_map>model://texturas/limon.png</albedo_map><roughness>0.5</roughness><metalness>0</metalness></metal></pbr></material>
+        </visual>
+      </link>
+    </model>
+    <model name="limon_9">
+      <pose>4.390 0.517 0.440 0 0 0</pose>
+      <link name="link">
+        <gravity>false</gravity>
+        <inertial><mass>0.1</mass><inertia><ixx>3e-5</ixx><iyy>3e-5</iyy><izz>3e-5</izz></inertia></inertial>
+        <visual name="v">
+          <geometry><ellipsoid><radii>0.028 0.028 0.034</radii></ellipsoid></geometry>
+          <material><ambient>0.9 0.9 0.9 1</ambient><diffuse>1 1 1 1</diffuse><specular>0.15 0.15 0.15 1</specular><pbr><metal><albedo_map>model://texturas/limon.png</albedo_map><roughness>0.5</roughness><metalness>0</metalness></metal></pbr></material>
+        </visual>
+      </link>
+    </model>
+    <model name="limon_10">
+      <pose>6.020 0.495 0.450 0 0 0</pose>
+      <link name="link">
+        <gravity>false</gravity>
+        <inertial><mass>0.1</mass><inertia><ixx>3e-5</ixx><iyy>3e-5</iyy><izz>3e-5</izz></inertia></inertial>
+        <visual name="v">
+          <geometry><ellipsoid><radii>0.028 0.028 0.034</radii></ellipsoid></geometry>
+          <material><ambient>0.9 0.9 0.9 1</ambient><diffuse>1 1 1 1</diffuse><specular>0.15 0.15 0.15 1</specular><pbr><metal><albedo_map>model://texturas/limon.png</albedo_map><roughness>0.5</roughness><metalness>0</metalness></metal></pbr></material>
+        </visual>
+      </link>
+    </model>
+    <model name="limon_11">
+      <pose>6.110 0.525 0.330 0 0 0</pose>
+      <link name="link">
+        <gravity>false</gravity>
+        <inertial><mass>0.1</mass><inertia><ixx>3e-5</ixx><iyy>3e-5</iyy><izz>3e-5</izz></inertia></inertial>
+        <visual name="v">
+          <geometry><ellipsoid><radii>0.028 0.028 0.034</radii></ellipsoid></geometry>
+          <material><ambient>0.9 0.9 0.9 1</ambient><diffuse>1 1 1 1</diffuse><specular>0.15 0.15 0.15 1</specular><pbr><metal><albedo_map>model://texturas/limon.png</albedo_map><roughness>0.5</roughness><metalness>0</metalness></metal></pbr></material>
+        </visual>
+      </link>
+    </model>
+    <model name="limon_12">
+      <pose>5.910 0.481 0.380 0 0 0</pose>
+      <link name="link">
+        <gravity>false</gravity>
+        <inertial><mass>0.1</mass><inertia><ixx>3e-5</ixx><iyy>3e-5</iyy><izz>3e-5</izz></inertia></inertial>
+        <visual name="v">
+          <geometry><ellipsoid><radii>0.028 0.028 0.034</radii></ellipsoid></geometry>
+          <material><ambient>0.9 0.9 0.9 1</ambient><diffuse>1 1 1 1</diffuse><specular>0.15 0.15 0.15 1</specular><pbr><metal><albedo_map>model://texturas/limon.png</albedo_map><roughness>0.5</roughness><metalness>0</metalness></metal></pbr></material>
+        </visual>
+      </link>
+    </model>
+
+    <!-- Fila derecha: limones fijos de decoración (el brazo no llega y la cámara no mira para ese lado) -->
+    <model name="limon_fijo_1_1">
+      <static>true</static>
+      <pose>1.480 -0.495 0.450 0 0 0</pose>
+      <link name="link">
+        <visual name="v">
+          <geometry><ellipsoid><radii>0.028 0.028 0.034</radii></ellipsoid></geometry>
+          <material><ambient>0.9 0.9 0.9 1</ambient><diffuse>1 1 1 1</diffuse><specular>0.15 0.15 0.15 1</specular><pbr><metal><albedo_map>model://texturas/limon.png</albedo_map><roughness>0.5</roughness><metalness>0</metalness></metal></pbr></material>
+        </visual>
+      </link>
+    </model>
+    <model name="limon_fijo_1_2">
+      <static>true</static>
+      <pose>1.390 -0.525 0.330 0 0 0</pose>
+      <link name="link">
+        <visual name="v">
+          <geometry><ellipsoid><radii>0.028 0.028 0.034</radii></ellipsoid></geometry>
+          <material><ambient>0.9 0.9 0.9 1</ambient><diffuse>1 1 1 1</diffuse><specular>0.15 0.15 0.15 1</specular><pbr><metal><albedo_map>model://texturas/limon.png</albedo_map><roughness>0.5</roughness><metalness>0</metalness></metal></pbr></material>
+        </visual>
+      </link>
+    </model>
+    <model name="limon_fijo_1_3">
+      <static>true</static>
+      <pose>1.590 -0.481 0.380 0 0 0</pose>
+      <link name="link">
+        <visual name="v">
+          <geometry><ellipsoid><radii>0.028 0.028 0.034</radii></ellipsoid></geometry>
+          <material><ambient>0.9 0.9 0.9 1</ambient><diffuse>1 1 1 1</diffuse><specular>0.15 0.15 0.15 1</specular><pbr><metal><albedo_map>model://texturas/limon.png</albedo_map><roughness>0.5</roughness><metalness>0</metalness></metal></pbr></material>
+        </visual>
+      </link>
+    </model>
+    <model name="limon_fijo_2_1">
+      <static>true</static>
+      <pose>3.030 -0.465 0.360 0 0 0</pose>
+      <link name="link">
+        <visual name="v">
+          <geometry><ellipsoid><radii>0.028 0.028 0.034</radii></ellipsoid></geometry>
+          <material><ambient>0.9 0.9 0.9 1</ambient><diffuse>1 1 1 1</diffuse><specular>0.15 0.15 0.15 1</specular><pbr><metal><albedo_map>model://texturas/limon.png</albedo_map><roughness>0.5</roughness><metalness>0</metalness></metal></pbr></material>
+        </visual>
+      </link>
+    </model>
+    <model name="limon_fijo_2_2">
+      <static>true</static>
+      <pose>2.910 -0.571 0.250 0 0 0</pose>
+      <link name="link">
+        <visual name="v">
+          <geometry><ellipsoid><radii>0.028 0.028 0.034</radii></ellipsoid></geometry>
+          <material><ambient>0.9 0.9 0.9 1</ambient><diffuse>1 1 1 1</diffuse><specular>0.15 0.15 0.15 1</specular><pbr><metal><albedo_map>model://texturas/limon.png</albedo_map><roughness>0.5</roughness><metalness>0</metalness></metal></pbr></material>
+        </visual>
+      </link>
+    </model>
+    <model name="limon_fijo_2_3">
+      <static>true</static>
+      <pose>3.110 -0.517 0.440 0 0 0</pose>
+      <link name="link">
+        <visual name="v">
+          <geometry><ellipsoid><radii>0.028 0.028 0.034</radii></ellipsoid></geometry>
+          <material><ambient>0.9 0.9 0.9 1</ambient><diffuse>1 1 1 1</diffuse><specular>0.15 0.15 0.15 1</specular><pbr><metal><albedo_map>model://texturas/limon.png</albedo_map><roughness>0.5</roughness><metalness>0</metalness></metal></pbr></material>
+        </visual>
+      </link>
+    </model>
+    <model name="limon_fijo_3_1">
+      <static>true</static>
+      <pose>4.460 -0.470 0.400 0 0 0</pose>
+      <link name="link">
+        <visual name="v">
+          <geometry><ellipsoid><radii>0.028 0.028 0.034</radii></ellipsoid></geometry>
+          <material><ambient>0.9 0.9 0.9 1</ambient><diffuse>1 1 1 1</diffuse><specular>0.15 0.15 0.15 1</specular><pbr><metal><albedo_map>model://texturas/limon.png</albedo_map><roughness>0.5</roughness><metalness>0</metalness></metal></pbr></material>
+        </visual>
+      </link>
+    </model>
+    <model name="limon_fijo_3_2">
+      <static>true</static>
+      <pose>4.600 -0.511 0.300 0 0 0</pose>
+      <link name="link">
+        <visual name="v">
+          <geometry><ellipsoid><radii>0.028 0.028 0.034</radii></ellipsoid></geometry>
+          <material><ambient>0.9 0.9 0.9 1</ambient><diffuse>1 1 1 1</diffuse><specular>0.15 0.15 0.15 1</specular><pbr><metal><albedo_map>model://texturas/limon.png</albedo_map><roughness>0.5</roughness><metalness>0</metalness></metal></pbr></material>
+        </visual>
+      </link>
+    </model>
+    <model name="limon_fijo_3_3">
+      <static>true</static>
+      <pose>4.380 -0.571 0.460 0 0 0</pose>
+      <link name="link">
+        <visual name="v">
+          <geometry><ellipsoid><radii>0.028 0.028 0.034</radii></ellipsoid></geometry>
+          <material><ambient>0.9 0.9 0.9 1</ambient><diffuse>1 1 1 1</diffuse><specular>0.15 0.15 0.15 1</specular><pbr><metal><albedo_map>model://texturas/limon.png</albedo_map><roughness>0.5</roughness><metalness>0</metalness></metal></pbr></material>
+        </visual>
+      </link>
+    </model>
+    <model name="limon_fijo_4_1">
+      <static>true</static>
+      <pose>6.000 -0.474 0.320 0 0 0</pose>
+      <link name="link">
+        <visual name="v">
+          <geometry><ellipsoid><radii>0.028 0.028 0.034</radii></ellipsoid></geometry>
+          <material><ambient>0.9 0.9 0.9 1</ambient><diffuse>1 1 1 1</diffuse><specular>0.15 0.15 0.15 1</specular><pbr><metal><albedo_map>model://texturas/limon.png</albedo_map><roughness>0.5</roughness><metalness>0</metalness></metal></pbr></material>
+        </visual>
+      </link>
+    </model>
+    <model name="limon_fijo_4_2">
+      <static>true</static>
+      <pose>5.900 -0.498 0.420 0 0 0</pose>
+      <link name="link">
+        <visual name="v">
+          <geometry><ellipsoid><radii>0.028 0.028 0.034</radii></ellipsoid></geometry>
+          <material><ambient>0.9 0.9 0.9 1</ambient><diffuse>1 1 1 1</diffuse><specular>0.15 0.15 0.15 1</specular><pbr><metal><albedo_map>model://texturas/limon.png</albedo_map><roughness>0.5</roughness><metalness>0</metalness></metal></pbr></material>
+        </visual>
+      </link>
+    </model>
+    <model name="limon_fijo_4_3">
+      <static>true</static>
+      <pose>6.120 -0.571 0.280 0 0 0</pose>
+      <link name="link">
+        <visual name="v">
+          <geometry><ellipsoid><radii>0.028 0.028 0.034</radii></ellipsoid></geometry>
+          <material><ambient>0.9 0.9 0.9 1</ambient><diffuse>1 1 1 1</diffuse><specular>0.15 0.15 0.15 1</specular><pbr><metal><albedo_map>model://texturas/limon.png</albedo_map><roughness>0.5</roughness><metalness>0</metalness></metal></pbr></material>
+        </visual>
+      </link>
+    </model>
+
+    <!-- Marcas de parada (solo visuales): frenar con el eje de las ruedas de tracción (atrás) sobre la franja,
+         ~0,3 m antes del tronco de cada árbol izquierdo. Ahí los 3 limones de ese árbol quedan en la zona que ve el
+         estéreo y al alcance del brazo (calculado con la base de la R2 E3, el brazo sobre el eje y el mástil adelante
+         a la derecha). Tolerancia: ±2 cm en x, sobre el centro del pasillo (y = 0). -->
+    <model name="parada_1">
+      <static>true</static>
+      <pose>1.19 0 0.003 0 0 0</pose>
+      <link name="link">
+        <visual name="v"><geometry><box><size>0.04 0.9 0.004</size></box></geometry>
+          <material><ambient>1 1 1 1</ambient><diffuse>1 1 1 1</diffuse><emissive>0.4 0.4 0.4 1</emissive></material></visual>
+      </link>
+    </model>
+    <model name="parada_2">
+      <static>true</static>
+      <pose>2.70 0 0.003 0 0 0</pose>
+      <link name="link">
+        <visual name="v"><geometry><box><size>0.04 0.9 0.004</size></box></geometry>
+          <material><ambient>1 1 1 1</ambient><diffuse>1 1 1 1</diffuse><emissive>0.4 0.4 0.4 1</emissive></material></visual>
+      </link>
+    </model>
+    <model name="parada_3">
+      <static>true</static>
+      <pose>4.17 0 0.003 0 0 0</pose>
+      <link name="link">
+        <visual name="v"><geometry><box><size>0.04 0.9 0.004</size></box></geometry>
+          <material><ambient>1 1 1 1</ambient><diffuse>1 1 1 1</diffuse><emissive>0.4 0.4 0.4 1</emissive></material></visual>
+      </link>
+    </model>
+    <model name="parada_4">
+      <static>true</static>
+      <pose>5.69 0 0.003 0 0 0</pose>
+      <link name="link">
+        <visual name="v"><geometry><box><size>0.04 0.9 0.004</size></box></geometry>
+          <material><ambient>1 1 1 1</ambient><diffuse>1 1 1 1</diffuse><emissive>0.4 0.4 0.4 1</emissive></material></visual>
+      </link>
+    </model>
+
+    <!-- Punto de regreso al final de la hilera (marca en el piso, sin colisión) -->
+    <model name="regreso">
+      <static>true</static>
+      <pose>7.5 0 0.005 0 0 0</pose>
+      <link name="link">
+        <visual name="v"><geometry><cylinder><radius>0.25</radius><length>0.01</length></cylinder></geometry>
+          <material><ambient>0.9 0.9 0.9 1</ambient><diffuse>0.9 0.9 0.9 1</diffuse></material></visual>
+      </link>
+    </model>
+  </world>
+</sdf>
