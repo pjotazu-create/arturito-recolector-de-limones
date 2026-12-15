@@ -63,12 +63,14 @@ struct PuntoFranja {
 // tarde, trayectoria_20261110_144239_cortado). Desde 60, J3 se TRABA (T, limites_20261110_224610.csv): 60,1 -> 72,8 ·
 // 74,6 -> 85,3 · 79,8 -> 90,1 (como con los engranajes viejos: es la traba del cuatro barras), cargados con medido - 2°
 // como antes. Los de la tarde (60,2 -> 52,0 · 74,6 -> 75,1 · 80,1 -> 83,4) quedan descartados
-// 95 mm (15/12, ESTIMADO): q3 <= 53 + 1,17·q2, codo >= -160° (ángulo de transmisión >= 20°). Recta: con la franja
-// convexa el camino recto de un mv nunca la cruza. Con 40 mm era la tabla medida del 30/11:
+// 95 mm (15/12, ESTIMADO; corregido el 15/12 tras la revisión): la recta EXACTA del modelo para codo >= -160° (ángulo
+// de transmisión >= 20°) es q3 <= 51,895 + 1,1824·q2 (antes se usaba 53 + 1,17·q2: hasta 1,1° más permisiva con J2
+// abajo). Los puntos son esa recta redondeada hacia abajo a 0,1°. tools/cinematica95.py LEE esta tabla. Con 40 mm era
+// la tabla medida del 30/11:
 // {0, 0,5} {3,4, 1,05} {5,8, 8,1} {10,6, 10,3} {15,1, 15,4} {21, 20,3} {30,4, 32,4} {45,2, 51,9} {55, 71,7} {62, 79,4}
 // {70,3, 89,5} {79,6, 88,4}
 constexpr PuntoFranja FRANJA_ARRIBA[] = {
-    {0.0f, 53.0f}, {20.0f, 76.4f}, {40.0f, 99.8f}, {60.0f, 123.2f}, {80.0f, 146.6f}, {83.0f, 150.1f},
+    {0.0f, 51.8f}, {20.0f, 75.5f}, {40.0f, 99.1f}, {60.0f, 122.8f}, {80.0f, 146.4f}, {83.0f, 150.0f},
 };
 // ---------- Caja (2026-11-10 noche): con J1 sobre la caja, J3 máximo según J2 para que la muñeca no baje a la tapa.
 // Calculado con tools/cinematica.py (modelo del 05/11, hombro a 165 mm, J1 real = (J1 - 2,8) * 90 / 83,3): la muñeca
@@ -80,8 +82,12 @@ constexpr PuntoFranja FRANJA_ARRIBA[] = {
 // 1 cm SOBRE la tapa, y con J1 en 55,6 y (69,6; 71,3) ya estaba en el borde: el modelo ubica la muñeca ~5-10 cm más
 // afuera de lo real en esa zona (¿el hombro no está sobre el eje de J1?). La altura sí la acierta: la tabla vale como
 // regla de altura. 55,6 - 2° de margen
-constexpr float CAJA_J1_MIN = 53.5f;
-// 95 mm (15/12, cinematica95.py: muñeca - 6 mm y punta >= 30 mm sobre la tapa): solo limita con J2 >= 75
+// 95 mm (15/12, tras la revisión): con el brazo nuevo el modelo ve choques con la tapa desde J1 = 32 (J2 77-80, J3
+// 79-122), así que 53,5 dejaba afuera J1 30-53. 30 = 32 - 2° de margen. Solo agrega restricciones (más segura)
+constexpr float CAJA_J1_MIN = 30.0f;  // antes 53.5 (geometría de 40 mm)
+// 95 mm (15/12, cinematica95.py: muñeca - 6 mm y punta >= 30 mm sobre la tapa): solo limita con J2 >= 75. Revisado
+// con el modelo cada 0,25° de J2 y J1 de 28 a 108: la tabla queda >= 3,5° por debajo del primer choque (el primero es
+// en J2 76, J3 96); el salto 74 -> 75 no importa porque con J2 < 76 el modelo no ve choques con ningún J3
 constexpr PuntoFranja CAJA_ARRIBA[] = {
     {74.0f, 124.0f}, {75.0f, 94.0f}, {76.0f, 86.7f}, {77.0f, 82.0f}, {78.0f, 78.2f}, {79.0f, 75.0f},
     {80.0f, 72.0f},  {81.0f, 69.5f}, {82.0f, 66.7f}, {83.0f, 64.5f},
@@ -95,10 +101,13 @@ constexpr PuntoFranja CAJA_ARRIBA[] = {
 // (J2 en la zona y J3 >= SOLTAR_Q3_MIN); mientras J1 esté más allá, J2 y J3 no pueden salir de ahí (estirado choca con
 // el soporte de la visión). Modelo (cinematica.py, extrapolado): J1 125 -> pinza a ~23 cm de J1, ~19 cm sobre la tapa,
 // ~16 cm del mástil
-constexpr float SOLTAR_Q2_MIN = 42.0f, SOLTAR_Q2_MAX = 51.0f;  // 51: (50,2; 85,3) también llega bien (18/11)
+// 95 mm (15/12, tras la revisión): con J1 hasta 130 el modelo pide J3 >= ~J2 + 51 para no acercarse al mástil
+// (p. ej. (130, 51, 92) quedaba a 26 mm de su eje). Zona angosta alrededor de la canasta (130, 44, 98): J2 43-45 y
+// J3 >= 97 (en J2 45 el mínimo libre es 96). Antes 42-51 (geometría de 40 mm: (50,2; 85,3) llegaba bien el 18/11)
+constexpr float SOLTAR_Q2_MIN = 43.0f, SOLTAR_Q2_MAX = 45.0f;
 // 30/11 pieza nueva: con J2 46,7 J3 llega a 66 y se traba yendo a 68 (66,2): plegado desde 62, tope 67 (antes 78 y 85)
-constexpr float SOLTAR_Q3_MIN = 92.0f;   // 95 mm: canasta (J2 44, J3 98); antes 62   // desde acá el brazo cuenta como plegado (para J1 > J1_MAX_NORMAL)
-constexpr float SOLTAR_Q3_MAX = 100.0f;  // 95 mm (la recta ya deja 104 en J2 44); antes 67   // borde de arriba de la franja en la zona (66,2 alcanzado + ~1; antes 85)
+constexpr float SOLTAR_Q3_MIN = 97.0f;   // 95 mm: canasta (J2 44, J3 98), mástil a >= 30 mm; antes 62 (y 92)   // desde acá el brazo cuenta como plegado (para J1 > J1_MAX_NORMAL)
+constexpr float SOLTAR_Q3_MAX = 100.0f;  // 95 mm: NO extiende nada (la recta ya deja 102,6-104,9 en J2 43-45); antes 67   // borde de arriba de la franja en la zona (66,2 alcanzado + ~1; antes 85)
 constexpr float J1_MAX_NORMAL = 111.0f;  // tope de J1 fuera de la pose plegada; 30/11: 118 -> 111 (brazo reimpreso: abierto
                                          // toca el mástil más allá de ~111°; con MARGEN_LIMITE, mv y joystick hasta 108°)
 

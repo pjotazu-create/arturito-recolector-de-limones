@@ -2,8 +2,10 @@
 """30 PRUEBA FINAL DE PABLO (balancín de 95 mm): plan de la prueba de trayectoria, control, repetibilidad, exactitud
 y alcance con el ArUco de la muñeca (ID 11).
 
-Solo planea (no mueve nada): corre en la notebook o en la Pi. Usa SOLO tools/cinematica95.py de esta carpeta (límites,
-franja recta q3 <= 53 + 1,17·q2 como include/config.h, codo >= -160°, choques con la caja y el mástil). No depende de 20.
+Solo planea (no mueve nada): corre en la notebook o en la Pi. Usa SOLO tools/cinematica95.py de esta carpeta, que lee
+include/config.h (límites, franja, caja, zona plegada, aproximación): cada mv se valida con las MISMAS reglas que
+comandoMv() del firmware, en recta y con el punto previo de la aproximación, más los choques del modelo para cualquier
+J1 del camino. Si el ESP32 tuviera que buscar un punto intermedio, el plan lo rechaza. No depende de 20.
 
 Bloques (ISO 9283 como referencia; los puntos se dan para la PUNTA, en el marco del robot de cinematica95.py):
   R  ruido de la visión: el brazo quieto en P1, --ruido-s segundos de fotos (al principio y al final: deriva).
@@ -12,15 +14,20 @@ Bloques (ISO 9283 como referencia; los puntos se dan para la PUNTA, en el marco 
      foto -> recoger -> reposo), siempre por el mismo camino. Homing real ("h") cada --homing-cada ciclos.
   M  mapa / alcance: una grilla r x ángulo x z (y puntos al borde del alcance) recorrida una vez, en serpentina.
      Da la exactitud en todo el volumen y los datos para ajustar el desplazamiento del marcador y la cámara.
-  T  trayectorias: 3 caminos dentro del cubo (P2->P4 y P3->P5, las diagonales; P2->P3, solo J1), --tray-rep veces
-     cada uno, filmando el marcador durante el movimiento.
+  T  trayectorias: T1 P2->P4 y T2 P3->P5 (las diagonales: mueven LAS TRES, J1 ~8°), T3 P2->P3 (solo J1), T4 solo J2
+     y T5 solo J3 (desde P1, J1 quieta: el cuatro barras nuevo por separado), --tray-rep veces cada una, ida y vuelta,
+     filmando el marcador durante el movimiento.
+  H  homing aparte (ISO: separar el efecto del cero): --homing-rep veces "h" -> reposo -> P1 (foto) -> reposo. Comparar
+     con el bloque A corrido con --homing-cada 0 (repetibilidad SIN volver a tomar el cero).
 
 Uso:
     python3 tools/plan_prueba.py > plan.json                              # todo, con lo de abajo por defecto
     python3 tools/plan_prueba.py --ciclos 1 --tray-rep 1 > plan_verif.json # vuelta de verificación (¿se ve el marcador?)
-    python3 tools/plan_prueba.py --bloques RA --ciclos 30 > plan_iso.json # ISO completa (30 ciclos), ~1 h
+    python3 tools/plan_prueba.py --bloques RA --ciclos 30 --homing-cada 0 > plan_a1.json   # ISO A1: 30 ciclos sin "h"
+    python3 tools/plan_prueba.py --bloques H --homing-rep 10 > plan_h.json                 # A2: efecto del homing
 """
 import argparse
+import hashlib
 import json
 import math
 import sys
@@ -67,15 +74,13 @@ class Planificador:
     def _mv(self, o, **meta):
         if meta.get("captura") is None and max(abs(a - b) for a, b in zip(o, self.s)) <= 0.05:
             return True, []   # ya está ahí
-        av = self.k.camino_libre(self.s, tuple(o))   # la franja es recta: el camino recto sirve o no sirve
+        o = tuple(round(v, 2) for v in o)            # lo que se manda (mv con 2 decimales) es lo que se valida
+        av = self.k.camino_libre(self.s, o)          # las reglas de comandoMv() + choques del modelo
         if av:
             return False, av
-        pl = [tuple(o)]
-        self.pasos.append({"tipo": "mv", "mv": [[round(v, 2) for v in m] for m in pl], **meta})
-        if av:
-            self.avisos.append(f"{meta.get('etiqueta', '')}: {'; '.join(av)}")
-        self.s = tuple(pl[-1])
-        return True, av
+        self.pasos.append({"tipo": "mv", "mv": [list(o)], **meta})
+        self.s = o
+        return True, []
 
     def ir(self, o, captura=None, **meta):
         """A los ángulos o. Si cambia J1 y recoger: primero recoge (J2/J3 del reposo) y gira J1 ahí."""
@@ -88,8 +93,16 @@ class Planificador:
                         return False, av
         return self._mv(o, captura=captura, **meta)
 
-    def cmd(self, texto, espera, **meta):
-        self.pasos.append({"tipo": "cmd", "cmd": texto, "espera": espera, **meta})
+    def homing(self, **meta):
+        """"h" y después el reposo (validado como cualquier mv, desde donde deja el homing)."""
+        if self.s is not None and self.s[1] > self.k.CFG["HOMING_Q2_MAX_ARRANQUE"] - 1.0:
+            raise SystemExit(f"homing con J2 en {self.s[1]:.1f}°: el firmware lo rechaza (máx. "
+                             f"{self.k.CFG['HOMING_Q2_MAX_ARRANQUE']:.0f}°)")
+        self.pasos.append({"tipo": "cmd", "cmd": "h", "espera": "HOMING,", **meta})
+        self.s = tuple(self.k.HOMING_POSE)
+        ok, av = self._mv(self.reposo, etiqueta="reposo después del homing", **{c: meta[c] for c in ("bloque", "ciclo") if c in meta})
+        if not ok:
+            raise SystemExit(f"del homing {self.s} al reposo {self.reposo}: {'; '.join(av)}")
 
 
 def main():
@@ -108,12 +121,19 @@ def main():
     ap.add_argument("--sin-alcance", dest="alcance", action="store_false")
     ap.add_argument("--tray-rep", type=int, default=10, help="repeticiones de cada trayectoria del bloque T (def. 10)")
     ap.add_argument("--ruido-s", type=float, default=10.0, help="segundos de fotos quieto en el bloque R (def. 10)")
+    ap.add_argument("--homing-rep", type=int, default=10, help="repeticiones del bloque H (def. 10)")
+    ap.add_argument("--j-solo", nargs=2, type=float, default=[8.0, 10.0], metavar=("DJ2", "DJ3"),
+                    help="recorrido de T4 (solo J2) y T5 (solo J3) desde P1, en ° (def. 8 10)")
     ap.add_argument("--reposo", type=str, default=None, help='"q1 q2 q3" del reposo (def. 3 14 35, cinematica95.REPOSO)')
     ap.add_argument("--sin-homing-inicial", action="store_true", help="no empezar con 'h' (el brazo ya tiene cero)")
     ap.add_argument("--sin-recoger", action="store_true", help="no recoger el brazo para girar J1 (no recomendado)")
     args = ap.parse_args()
 
     reposo = [float(v) for v in args.reposo.split()] if args.reposo else list(k.REPOSO)
+    if k.problemas(*reposo):
+        raise SystemExit(f"reposo {reposo} no sirve: {'; '.join(k.problemas(*reposo))}")
+    if min(args.ciclos, args.tray_rep, args.homing_rep) < 1 or args.calentar < 0 or args.homing_cada < 0:
+        raise SystemExit("--ciclos, --tray-rep y --homing-rep >= 1; --calentar y --homing-cada >= 0")
     pl = Planificador(reposo, not args.sin_recoger)
     pl.s = tuple(reposo)
 
@@ -154,24 +174,44 @@ def main():
         poses[nombre] = {"xyz": [round(v, 1) for v in xyz], "q": q, "bloque": "M", "r": r, "a": a, "z": z}
         m_ok += 1
 
-    tray = {"T1": ("P2", "P4"), "T2": ("P3", "P5"), "T3": ("P2", "P3")}
+    # T4 / T5: J1 y la otra quietas en P1 (articulares: el punto pedido es la FK)
+    q1p = poses["P1"]["q"]
+    for nom, j, d in (("J2", 1, args.j_solo[0]), ("J3", 2, args.j_solo[1])):
+        for suf, sg in (("a", -0.5), ("b", +0.5)):
+            q = list(q1p)
+            q[j] = round(q[j] + sg * d, 2)
+            mot = k.problemas(*q)
+            if mot:
+                raise SystemExit(f"T solo {nom} ({suf}) {q}: {'; '.join(mot)}. Achicar --j-solo")
+            poses[f"{nom}{suf}"] = {"xyz": [round(v, 1) for v in k.directa(*q)[0]], "q": q, "bloque": "T"}
+    tray = {"T1": ("P2", "P4"), "T2": ("P3", "P5"), "T3": ("P2", "P3"), "T4": ("J2a", "J2b"), "T5": ("J3a", "J3b")}
 
     # ---- secuencia
+    def ir_o_salir(o, **meta):
+        ok, av = pl.ir(o, **meta)
+        if not ok:
+            raise SystemExit(f"{meta.get('etiqueta', '')}: sin camino ({'; '.join(av)})")
+
     if not args.sin_homing_inicial:
-        pl.cmd("h", "HOMING", bloque="0", etiqueta="homing inicial")
-    pl.pasos.append({"tipo": "mv", "mv": [reposo], "bloque": "0", "etiqueta": "reposo"})
+        pl.s = None
+        pl.homing(bloque="0", etiqueta="homing inicial")
+    else:
+        pl.pasos.append({"tipo": "inicio", "q": list(reposo), "bloque": "0", "etiqueta": "el brazo tiene que estar en el reposo"})
     for b in args.bloques.upper():
         if b == "R":
-            pl.ir(poses["P1"]["q"], captura="ruido", bloque="R", pose="P1", etiqueta="ruido en P1",
-                  segundos=args.ruido_s)
-            pl.ir(reposo, bloque="R", etiqueta="reposo")
+            ir_o_salir(poses["P1"]["q"], captura="ruido", bloque="R", pose="P1", etiqueta="ruido en P1",
+                       segundos=args.ruido_s)
+            ir_o_salir(reposo, bloque="R", etiqueta="reposo")
+        elif b == "H":
+            for c in range(1, args.homing_rep + 1):
+                pl.homing(bloque="H", ciclo=c, etiqueta=f"H homing {c}")
+                ir_o_salir(poses["P1"]["q"], captura="quieto", bloque="H", ciclo=c, pose="P1", etiqueta=f"H c{c} P1")
+                ir_o_salir(reposo, bloque="H", ciclo=c, etiqueta=f"H c{c} -> reposo")
         elif b == "A":
             total = args.calentar + args.ciclos
             for c in range(1, total + 1):
                 if args.homing_cada and c > args.calentar + 1 and (c - args.calentar - 1) % args.homing_cada == 0:
-                    pl.cmd("h", "HOMING", bloque="A", ciclo=c, etiqueta=f"homing antes del ciclo {c}")
-                    pl.pasos.append({"tipo": "mv", "mv": [reposo], "bloque": "A", "etiqueta": "reposo"})
-                    pl.s = tuple(reposo)
+                    pl.homing(bloque="A", ciclo=c, etiqueta=f"homing antes del ciclo {c}")
                 for n in ("P1", "P2", "P3", "P4", "P5"):
                     ok, av = pl.ir(poses[n]["q"], captura="quieto", bloque="A", ciclo=c, pose=n,
                                    calentamiento=c <= args.calentar, etiqueta=f"A c{c} {n}")
@@ -187,7 +227,7 @@ def main():
                 ok, av = pl.ir(d["q"], captura="quieto", bloque="M", pose=n, etiqueta=f"mapa {n}")
                 if not ok:
                     pl.avisos.append(f"{n}: sin camino ({'; '.join(av)}), salteado")
-            pl.ir(reposo, bloque="M", etiqueta="reposo")
+            ir_o_salir(reposo, bloque="M", etiqueta="reposo")
         elif b == "T":
             for t, (a_, b_) in tray.items():
                 qa, qb = poses[a_]["q"], poses[b_]["q"]
@@ -201,14 +241,15 @@ def main():
                                         etiqueta=f"{t} rep {rep} {sentido}")
                         if not ok:
                             raise SystemExit(f"{t} {sentido}: {av}")
-                pl.ir(reposo, bloque="T", etiqueta="reposo")
+                ir_o_salir(reposo, bloque="T", etiqueta="reposo")
         else:
             raise SystemExit(f"bloque desconocido: {b}")
 
     n_mv = sum(len(s["mv"]) for s in pl.pasos if s["tipo"] == "mv")
     n_fotos = sum(1 for s in pl.pasos if s.get("captura") in ("quieto", "ruido"))
     t_est = n_mv * 9.0 + n_fotos * 3.0 + sum(40.0 for s in pl.pasos if s["tipo"] == "cmd")   # ~9 s por mv (medido 18/11: 5-15 s)
-    meta = {"version": 1, "geometria": "balancin 95 mm (cinematica95.py)", "reposo": reposo, "centro": args.centro, "lado": args.lado,
+    meta = {"version": 2, "geometria": "balancin 95 mm (cinematica95.py)", "reposo": reposo,
+            "config_h_sha256": hashlib.sha256(k.CONFIG_H.read_bytes()).hexdigest(), "homing_pose": list(k.HOMING_POSE), "centro": args.centro, "lado": args.lado,
             "ciclos": args.ciclos, "calentar": args.calentar, "homing_cada": args.homing_cada,
             "tray": {t: list(v) for t, v in tray.items()}, "tray_rep": args.tray_rep,
             "pinza_mm": list(k.PINZA), "n_mv": n_mv, "t_estimado_min": round(t_est / 60, 1)}

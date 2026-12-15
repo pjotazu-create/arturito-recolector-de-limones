@@ -1,5 +1,9 @@
 # Prompt para verificar la prueba 30 con otro modelo
 
+> 15/12: este prompt se usó para la primera revisión (ChatGPT). Lo que se corrigió está en el README, sección
+> "Revisión del 15/12"; la franja ahora es q3 ≤ 51,895 + 1,1824·q2 y Python lee los límites de `include/config.h`.
+> Para una segunda revisión, pedir además que verifique esa sección contra el código.
+
 Adjuntar estos archivos de `30-prueba-final-pablo-95mm/` (o el zip de la carpeta): `README.md`, `include/config.h`,
 `src/main.cpp`, `tools/cinematica95.py`, `tools/plan_prueba.py`, `tools/correr_prueba.py`, `tools/analizar_prueba.py`,
 `tools/simulador.py`, `tools/calib_camara_brazo.json`. Para comparar, también `20-brazo-coordinado/include/config.h`

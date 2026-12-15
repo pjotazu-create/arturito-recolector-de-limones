@@ -7,8 +7,9 @@ Modelo (análisis del 15/12 sobre el modelo medido de 20, video del 11/11 y biel
     antebrazo  a3 = -(0,851·q3 + 0,133·q2)                   (paralelo a la manivela de J3: 1:1; en (0, 0) horizontal)
     codo       a3 - a2  (ángulo de transmisión μ = 180 + codo; se exige μ >= 20°, o sea codo >= -160°)
     punta      = muñeca + (174 mm afuera, 31 mm arriba)     (la pinza queda horizontal)
-Franja (μ >= 20°): q3 <= 53 + 1,17·q2 (la misma recta que FRANJA_ARRIBA de include/config.h). El borde de abajo
-(punto muerto del cuatro barras viejo) desaparece. ESTIMADO: confirmar con el joystick y calibrar la punta con video
+Franja (μ >= 20°): q3 <= 51,895 + 1,1824·q2 exacta del modelo (FRANJA_ARRIBA de include/config.h la redondea hacia
+abajo). El borde de abajo (punto muerto del cuatro barras viejo) desaparece. Los límites, la franja, la caja y la zona
+plegada se LEEN de include/config.h: Python y el ESP32 aplican las mismas reglas. ESTIMADO: confirmar con el joystick y calibrar la punta con video
 (o con el bloque M de esta prueba) apenas se monte la pieza.
 
 Marco del robot (como 20): origen en el eje de J1 a la altura de la tapa; x a la derecha del robot, y adelante, z
@@ -20,6 +21,8 @@ Uso:
 """
 import argparse
 import math
+import re
+from pathlib import Path
 
 import numpy as np
 
@@ -33,12 +36,63 @@ K3 = (0.851, 0.133)               # a3 = -(K3[0]·q3 + K3[1]·q2)
 CODO_MIN = -160.0                 # μ >= 20°
 CODO_MAX = -20.0
 
-# ---- límites (grados del encoder; con los márgenes del firmware: MARGEN_LIMITE 3°, MARGEN_FRANJA 1°)
-Q1_LIM = (3.0, 108.0)
-Q2_LIM = (3.0, 80.0)
-Q3_LIM = (3.0, 122.0)            # J3 limPos 125 en config.h
-FRANJA_A, FRANJA_B = 53.0, 1.17   # q3 <= A + B·q2
-MARGEN_FRANJA = 1.0
+# ---- límites y restricciones: se LEEN de include/config.h de esta carpeta (los mismos números que usa el firmware:
+# límites con MARGEN_LIMITE, FRANJA_ARRIBA, CAJA_ARRIBA, CAJA_J1_MIN, zona plegada SOLTAR_*, J1_MAX_NORMAL,
+# APROX_GRADOS, tolPos). Así Python no puede aprobar algo que el ESP32 rechaza, ni al revés.
+CONFIG_H = Path(__file__).absolute().parent.parent / "include" / "config.h"
+
+
+def _leer_config(ruta=CONFIG_H):
+    txt = re.sub(r"//[^\n]*", "", Path(ruta).read_text())   # sin comentarios
+
+    def f(nombre):
+        m = re.search(r"\b" + nombre + r"\s*=\s*(-?[\d.]+)f?\s*[,;]", txt)
+        if not m:
+            raise SystemExit(f"{ruta}: no encuentro {nombre}")
+        return float(m.group(1))
+
+    def tabla(nombre):
+        m = re.search(nombre + r"\[\]\s*=\s*\{(.*?)\};", txt, re.S)
+        if not m:
+            raise SystemExit(f"{ruta}: no encuentro la tabla {nombre}")
+        pts = [(float(a), float(b)) for a, b in re.findall(r"\{\s*(-?[\d.]+)f?\s*,\s*(-?[\d.]+)f?\s*\}", m.group(1))]
+        return np.array(pts, float)
+
+    def arreglo(nombre):
+        m = re.search(nombre + r"\[3\]\s*=\s*\{([^}]*)\}", txt)
+        if not m:
+            raise SystemExit(f"{ruta}: no encuentro {nombre}")
+        v = [x.strip() for x in m.group(1).split(",")]
+        return [x == "true" if x in ("true", "false") else float(x.rstrip("f")) for x in v]
+
+    cfg = {}
+    for j in ("J1", "J2", "J3"):
+        m = re.search(r"CFG_" + j + r"\s*=\s*\{(.*?)\};", txt, re.S)
+        lineas = [l.strip() for l in m.group(1).splitlines() if l.strip()]
+        lim = next(l for l in lineas if re.fullmatch(r"-?[\d.]+f,\s*-?[\d.]+f,\s*-?[\d.]+f,", l))
+        tol = next(l for l in lineas if re.fullmatch(r"(-?[\d.]+f,\s*){6}\d+,", l))
+        cfg[j] = {"lim": tuple(float(v.strip().rstrip("f")) for v in lim.split(",")[:2]),
+                  "tolPos": float(tol.split(",")[4].strip().rstrip("f"))}
+    c = {n: f(n) for n in ("MARGEN_LIMITE", "MARGEN_FRANJA", "MARGEN_CAMINO", "Q2_MENOS_Q3_MAX", "Q2_MENOS_Q3_DESTINO",
+                           "CAJA_J1_MIN", "SOLTAR_Q2_MIN", "SOLTAR_Q2_MAX", "SOLTAR_Q3_MIN", "SOLTAR_Q3_MAX",
+                           "J1_MAX_NORMAL", "HOMING_RETROCESO", "HOMING_RETROCESO_J2", "HOMING_RETROCESO_J3",
+                           "HOMING_Q2_MAX_ARRANQUE", "HOMING_TOL_SIN_FIRME")}
+    c.update(FRANJA_ARRIBA=tabla("FRANJA_ARRIBA"), FRANJA_ABAJO=tabla("FRANJA_ABAJO"), CAJA_ARRIBA=tabla("CAJA_ARRIBA"),
+             APROX_GRADOS=arreglo("APROX_GRADOS"), APROX_MISMO_SENTIDO=arreglo("APROX_MISMO_SENTIDO"), CFG=cfg)
+    return c
+
+
+CFG = _leer_config()
+ML = CFG["MARGEN_LIMITE"]
+LIM = [CFG["CFG"][j]["lim"] for j in ("J1", "J2", "J3")]        # límites propios (sin margen)
+TOLPOS = [CFG["CFG"][j]["tolPos"] for j in ("J1", "J2", "J3")]
+Q1_LIM = (LIM[0][0] + ML, CFG["J1_MAX_NORMAL"] - ML)            # J1 con el brazo NO plegado (hasta 108)
+Q1_LIM_PLEGADO = (LIM[0][0] + ML, LIM[0][1] - ML)               # J1 con el brazo plegado (hasta 130)
+Q2_LIM = (LIM[1][0] + ML, LIM[1][1] - ML)
+Q3_LIM = (LIM[2][0] + ML, LIM[2][1] - ML)
+MARGEN_FRANJA = CFG["MARGEN_FRANJA"]
+MARGEN_CAMINO = CFG["MARGEN_CAMINO"]
+HOMING_POSE = (CFG["HOMING_RETROCESO"], CFG["HOMING_RETROCESO_J2"], CFG["HOMING_RETROCESO_J3"])
 
 # ---- entorno (de 20, tapa en T, mástil)
 CAJA_Y = (-90.0, 310.0)
@@ -54,7 +108,7 @@ Q1_CERO_REAL = 2.8
 Q1_ESCALA_REAL = 90.0 / (86.1 - 2.8)
 
 REPOSO = (3.0, 14.0, 35.0)        # misma punta que el reposo de hoy (mv 3 17 4)
-CANASTA = (130.0, 44.0, 98.0)     # soltar (J2 44, J3 98: μ ~25°)
+CANASTA = (130.0, 44.0, 98.0)     # soltar (J2 44, J3 98: μ ~25°; zona plegada J2 43-45, J3 >= 97)
 
 
 def q1_real(q1):
@@ -90,48 +144,99 @@ def directa(q1, q2, q3):
     return al_robot(q1, p), [al_robot(q1, (0.0, 0.0)), al_robot(q1, codo), al_robot(q1, mun), al_robot(q1, p)]
 
 
+# ---- las mismas reglas que src/main.cpp (q3MaxTablaArriba, q3MaxFranja, q3MinCamino, excesoFranja, excesoDestino,
+# q3MaxCaja, excesoCaja, plegado, excesoMv), con las tablas de config.h
+def _interp_tabla(t, q2):
+    """Interpolada; fuera de la tabla, el valor del extremo (como el firmware)."""
+    return float(np.interp(q2, t[:, 0], t[:, 1]))
+
+
+def q2_en_zona_soltar(q2):
+    return CFG["SOLTAR_Q2_MIN"] <= q2 <= CFG["SOLTAR_Q2_MAX"]
+
+
+def plegado(q2lo, q2hi, q3lo):
+    return q2lo >= CFG["SOLTAR_Q2_MIN"] and q2hi <= CFG["SOLTAR_Q2_MAX"] and q3lo >= CFG["SOLTAR_Q3_MIN"]
+
+
 def q3_max_franja(q2):
-    return FRANJA_A + FRANJA_B * q2
+    t = _interp_tabla(CFG["FRANJA_ARRIBA"], q2)
+    return max(t, CFG["SOLTAR_Q3_MAX"]) if q2_en_zona_soltar(q2) else t
 
 
-def sobre_la_tapa(x, y, margen=0.0):
-    if CAJA_Y[0] - margen <= y <= CAJA_Y_ANCHA + margen and CAJA_X_ANGOSTA[0] - margen <= x <= CAJA_X_ANGOSTA[1] + margen:
-        return True
-    return CAJA_Y_ANCHA - margen <= y <= CAJA_Y[1] + margen and CAJA_X_ANCHA[0] - margen <= x <= CAJA_X_ANCHA[1] + margen
+def q3_min_tabla(q2):
+    t = CFG["FRANJA_ABAJO"]
+    return -math.inf if q2 < t[0, 0] else _interp_tabla(t, q2)
 
 
-def choques(puntos, paso=10.0):
-    m = set()
-    for a, b in zip(puntos[:-1], puntos[1:]):
-        n = max(2, int(np.linalg.norm(b - a) / paso))
-        for t in np.linspace(0, 1, n):
-            x, y, z = a + t * (b - a)
-            if sobre_la_tapa(x, y, MARGEN) and z < MARGEN and math.hypot(x, y) > 120:
-                m.add("choca con la caja")
-            if math.hypot(x - MASTIL[0], y - MASTIL[1]) < MASTIL[2] + MARGEN:
-                m.add("choca con el mástil")
-            if z < -CAJA_ALTO + MARGEN:
-                m.add("choca con el piso")
-    return sorted(m)
+def exceso_franja(q2, q3, destino=False):
+    """<= 0 adentro (camino: Q2_MENOS_Q3_MAX; destino: Q2_MENOS_Q3_DESTINO)."""
+    abajo = max(q2 - CFG["Q2_MENOS_Q3_DESTINO" if destino else "Q2_MENOS_Q3_MAX"], q3_min_tabla(q2))
+    return max(q3 - q3_max_franja(q2), abajo - q3)
+
+
+def q3_max_caja(q2):
+    t = CFG["CAJA_ARRIBA"]
+    return math.inf if q2 < t[0, 0] else _interp_tabla(t, q2)
+
+
+def exceso_caja(q1, q2, q3):
+    return -1000.0 if q1 < CFG["CAJA_J1_MIN"] else q3 - q3_max_caja(q2)
+
+
+# ---- choques geométricos (vectorizado: todos los J1 de una vez)
+def _muestras_plano(q2, q3, paso=5.0):
+    p, c, m = plano(q2, q3)
+    pts = [np.zeros(2), c, m, p]
+    out = []
+    for a, b in zip(pts[:-1], pts[1:]):
+        n = max(2, int(math.ceil(np.linalg.norm(b - a) / paso)) + 1)
+        out.append(a + np.linspace(0, 1, n)[:, None] * (b - a))
+    return np.vstack(out)
+
+
+def choques_q(q1s, q2, q3, paso=5.0):
+    """Choques del brazo (hombro-codo-muñeca-punta) con la tapa, el mástil y el piso, para cada J1 de q1s."""
+    rz = _muestras_plano(q2, q3, paso)
+    a = np.radians(q1_real(np.atleast_1d(np.asarray(q1s, float))))[:, None]
+    x, y, z = -rz[None, :, 0] * np.cos(a), rz[None, :, 0] * np.sin(a), H_HOMBRO + rz[None, :, 1]
+    m = MARGEN
+    tapa = (((CAJA_Y[0] - m <= y) & (y <= CAJA_Y_ANCHA + m) & (CAJA_X_ANGOSTA[0] - m <= x) & (x <= CAJA_X_ANGOSTA[1] + m)) |
+            ((CAJA_Y_ANCHA - m <= y) & (y <= CAJA_Y[1] + m) & (CAJA_X_ANCHA[0] - m <= x) & (x <= CAJA_X_ANCHA[1] + m)))
+    mot = set()
+    if (tapa & (z < m) & (np.hypot(x, y) > 120)).any():
+        mot.add("choca con la caja")
+    if (np.hypot(x - MASTIL[0], y - MASTIL[1]) < MASTIL[2] + m).any():
+        mot.add("choca con el mástil")
+    if (z < -CAJA_ALTO + m).any():
+        mot.add("choca con el piso")
+    return sorted(mot)
 
 
 def problemas(q1, q2, q3, choque=True):
+    """Motivos por los que (q1, q2, q3) NO sirve como destino de un mv (las reglas de comandoMv + el modelo)."""
+    if not all(map(math.isfinite, (q1, q2, q3))):
+        return ["ángulos no finitos"]
     m = []
-    for n, q, (lo, hi) in (("J1", q1, Q1_LIM), ("J2", q2, Q2_LIM), ("J3", q3, Q3_LIM)):
+    j1max = Q1_LIM_PLEGADO[1] if plegado(q2, q2, q3) else Q1_LIM[1]
+    for n, q, (lo, hi) in (("J1", q1, (Q1_LIM[0], j1max)), ("J2", q2, Q2_LIM), ("J3", q3, Q3_LIM)):
         if not lo - 1e-6 <= q <= hi + 1e-6:
-            m.append(f"{n} = {q:.1f}° fuera de [{lo:.0f}, {hi:.1f}]")
-    if q3 > q3_max_franja(q2) - MARGEN_FRANJA:
+            m.append(f"{n} = {q:.1f}° fuera de [{lo:.0f}, {hi:.1f}]" + (" (más de 108 solo plegado)" if n == "J1" else ""))
+    if exceso_franja(q2, q3, destino=True) > -MARGEN_FRANJA:
         m.append(f"franja: con J2 en {q2:.1f}°, J3 hasta {q3_max_franja(q2) - MARGEN_FRANJA:.1f}°")
+    if exceso_caja(q1, q2, q3) > -MARGEN_FRANJA:
+        m.append(f"caja: con J1 >= {CFG['CAJA_J1_MIN']:.0f} y J2 en {q2:.1f}°, J3 hasta {q3_max_caja(q2) - MARGEN_FRANJA:.1f}°")
     a2, a3 = angulos(q2, q3)
     if not CODO_MIN <= a3 - a2 <= CODO_MAX:
         m.append(f"codo {a3 - a2:.0f}° (μ < 20°)")
     if choque:
-        m += choques(directa(q1, q2, q3)[1])
+        m += choques_q([q1], q2, q3)
     return m
 
 
 def inversa(x, y, z, tol=0.5):
-    """punta (x, y, z) mm -> (q1, q2, q3) del encoder, o (None, motivos)."""
+    """punta (x, y, z) mm -> (q1, q2, q3) del encoder, o (None, motivos). Grilla + Gauss-Newton amortiguado (paso
+    limitado a 5° y mínimos cuadrados con amortiguación: no explota si el jacobiano queda casi singular)."""
     r = math.hypot(x, y)
     q1 = q1_encoder(math.degrees(math.atan2(y, -x)))
     obj = np.array([r, z - H_HOMBRO])
@@ -142,31 +247,70 @@ def inversa(x, y, z, tol=0.5):
             if mejor is None or e < mejor[0]:
                 mejor = (e, q2, q3)
     q = np.array(mejor[1:], float)
-    for _ in range(30):
+    for _ in range(50):
         f = plano(*q)[0] - obj
-        if np.linalg.norm(f) < 1e-3:
+        if not np.all(np.isfinite(f)) or np.linalg.norm(f) < 1e-3:
             break
         J = np.column_stack([(plano(q[0] + h[0], q[1] + h[1])[0] - plano(*q)[0]) / 1e-3 for h in ((1e-3, 0), (0, 1e-3))])
-        q = q - np.linalg.solve(J, f)
+        A = np.vstack([J, 0.1 * np.eye(2)])
+        paso = np.linalg.lstsq(A, np.r_[-f, 0.0, 0.0], rcond=None)[0]
+        n = float(np.linalg.norm(paso))
+        if not math.isfinite(n):
+            break
+        if n > 5.0:
+            paso *= 5.0 / n
+        q = q + paso
+    if not np.all(np.isfinite(q)):
+        return None, ["la inversa no convergió"]
     err = float(np.linalg.norm(plano(*q)[0] - obj))
     if err > tol:
         return None, [f"no llega: la punta queda a {err:.0f} mm (fuera del alcance)"]
     return (q1, float(q[0]), float(q[1])), problemas(q1, float(q[0]), float(q[1]))
 
 
-def camino_libre(s, o, paso=1.0):
-    """Camino de un mv (recta en J2/J3, J1 con su propia duración) dentro de límites/franja y sin choques para
-    cualquier J1 entre s y o. Con la franja recta (convexa) la recta en (q2, q3) nunca la cruza."""
-    m = set()
-    n = max(2, int(max(abs(a - b) for a, b in zip(s, o)) / paso) + 1)
-    j1s = np.linspace(s[0], o[0], max(2, int(abs(o[0] - s[0]) / 5) + 2))
-    for t in np.linspace(0, 1, n):
-        q2, q3 = s[1] + t * (o[1] - s[1]), s[2] + t * (o[2] - s[2])
-        for p in problemas(s[0], q2, q3, choque=False):
-            if "J1" not in p:
-                m.add(p)
-        for q1 in j1s:
-            m.update(choques(directa(q1, q2, q3)[1], paso=20.0))
+def punto_previo(s, o):
+    """El punto previo de la aproximación de J2/J3, como excesoMv() del firmware (J1 llega en el mismo sentido)."""
+    pr = list(o)
+    for k in (1, 2):
+        if abs(o[k] - s[k]) > TOLPOS[k] and o[k] - CFG["APROX_GRADOS"][k] >= LIM[k][0] + ML:
+            pr[k] = o[k] - CFG["APROX_GRADOS"][k]
+    return tuple(pr)
+
+
+def camino_libre(s, o, paso=0.25):
+    """Lo que hace comandoMv() del firmware con "mv o" desde s, más los choques del modelo. [] si el ESP32 lo acepta
+    EN RECTA (sin punto intermedio: la prueba no los quiere) y el modelo no ve choques; si no, los motivos.
+      - destino: límites (J1 hasta 108; hasta 130 solo plegado al salir y al llegar), franja con MARGEN_FRANJA, caja;
+      - caja con J1 = máx(salida, llegada) desde la salida (J1 tiene su propia duración: puede llegar antes);
+      - J2/J3 en recta hasta el punto previo (APROX_GRADOS abajo) y el último tramo, todo a MARGEN_CAMINO de la franja
+        y de la caja (el firmware tolera arrancar más cerca si ya estaba ahí; acá no);
+      - choques del brazo para cualquier J1 entre la salida y la llegada (J1 llega en el mismo sentido: no se pasa)."""
+    s, o = tuple(map(float, s)), tuple(map(float, o))
+    if not all(map(math.isfinite, s + o)):
+        return ["ángulos no finitos"]
+    m = set(f"destino: {p}" for p in problemas(*o, choque=False))
+    if max(o[0], s[0]) > Q1_LIM[1] and (not plegado(o[1], o[1], o[2]) or not plegado(s[1], s[1], s[2])):
+        m.add("J1 pasada 108 sin el brazo plegado al salir y al llegar")
+    q1c = max(s[0], o[0])
+    if exceso_caja(q1c, s[1], s[2]) > -MARGEN_CAMINO:
+        m.add("caja: J3 ya alta al salir para la J1 del camino")
+    pr = punto_previo(s, o)
+    j1s = np.linspace(min(s[0], o[0]), max(s[0], o[0]), max(2, int(math.ceil(abs(o[0] - s[0]) / 2.0)) + 1))
+    for a, b in ((s, pr), (pr, o)):
+        n = max(2, int(math.ceil(max(abs(b[1] - a[1]), abs(b[2] - a[2])) / paso)) + 1)
+        for t in np.linspace(0, 1, n):
+            q2, q3 = a[1] + t * (b[1] - a[1]), a[2] + t * (b[2] - a[2])
+            if exceso_franja(q2, q3) > -MARGEN_CAMINO:
+                m.add("camino: sale de la franja (el firmware buscaría un punto intermedio)")
+            if exceso_caja(q1c, q2, q3) > -MARGEN_CAMINO:
+                m.add("camino: pasa sobre la caja con J3 alta")
+            a2, a3 = angulos(q2, q3)
+            if not CODO_MIN <= a3 - a2 <= CODO_MAX:
+                m.add("camino: codo con μ < 20°")
+        for t in np.linspace(0, 1, max(2, int(math.ceil(n * paso / 2.0)) + 1)):   # choques cada ~2° de J2/J3
+            m.update("camino: " + c for c in choques_q(j1s, a[1] + t * (b[1] - a[1]), a[2] + t * (b[2] - a[2])))
+    m.update("salida: " + c for c in choques_q([s[0]], s[1], s[2]))
+    m.update("destino: " + c for c in choques_q([o[0]], o[1], o[2]))
     return sorted(m)
 
 

@@ -70,11 +70,18 @@ class IoSimulado:
                 self.sesgo[clave] = self.rng.normal(0, 0.04, 3)
             fin = o + self.sesgo[clave] + self.rng.normal(0, SIGMA_Q, 3)
             dur = 0.3 + 0.01 * float(np.max(np.abs(o - self.q)))
+            if self.pr.grabando:   # filmando (bloque T): más lento, como el real (5-15 s), para tener imágenes
+                dur = 1.0 + 0.25 * float(np.max(np.abs(o - self.q)))
             self.mov = (t, self.q.copy(), fin, dur, o)
         elif c[0] == "h":
             self.mov = (t, self.q.copy(), np.array([3.0, 6.0, 3.0]), 1.0, None)
-        elif c[0] == "mn":
-            self.pend.append((t + 0.2, "SERVO_LLEGO,mn,1500"))
+        elif c[0] == "mn":   # como servos.cpp: SERVO_VA y SERVO_LLEGO con el NOMBRE del servo
+            self.pend.append((t + 0.05, "SERVO_VA,muneca,1500"))
+            self.pend.append((t + 0.2, "SERVO_LLEGO,muneca,1500"))
+        elif c[0] == "vel":
+            f = float(c[1])
+            self.pend.append((t + 0.05, f">> mv a {f:.2f} de vMax/aMax (J2/J3 {20 * f:.0f} °/s, J1 {30 * f:.0f} °/s); "
+                                        "aproximación de J2/J3 a 4.0 °/s; asentamiento 0.5 s. Se pierde al reiniciar"))
         elif c[0] == "s":
             self.mov = None
 
@@ -104,7 +111,8 @@ class IoSimulado:
         if t - self.t_img >= 0.1:
             self.t_img = t
             for lado in ("left", "right"):
-                self.pr.al_imagen(lado, Msg(self._imagen(lado) if self.pr.grabando else None, t), t, t)
+                st = t + (0.004 if lado == "right" else 0.0)   # stamps de las dos cámaras apenas distintos
+                self.pr.al_imagen(lado, Msg(self._imagen(lado) if self.pr.grabando else None, st), st, t)
 
     def _imagen(self, lado):
         q1, q2, q3 = self.q
