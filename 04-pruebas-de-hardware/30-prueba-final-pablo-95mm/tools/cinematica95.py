@@ -5,9 +5,9 @@
 Modelo (análisis del 15/12 sobre el modelo medido de 20, video del 11/11 y biela del 30/11):
     brazo      a2 = 120,684 - 1,0288·q2 - 0,0934·q3          (° desde la horizontal; igual que hoy: lo mueve J2)
     antebrazo  a3 = -(0,851·q3 + 0,133·q2)                   (paralelo a la manivela de J3: 1:1; en (0, 0) horizontal)
-    codo       a3 - a2  (ángulo de transmisión μ = 180 + codo; se exige μ >= 20°, o sea codo >= -160°)
+    codo       a3 - a2  (ángulo entre eslabones = 180 + codo; CAD: 34,82° a 156,5°)
     punta      = muñeca + (174 mm afuera, 31 mm arriba)     (la pinza queda horizontal)
-Franja (μ >= 20°): q3 <= 51,895 + 1,1824·q2 exacta del modelo (FRANJA_ARRIBA de include/config.h la redondea hacia
+Franja (CAD 15/12: ángulo entre eslabones 34,82° a 156,5°, SIN VERIFICAR): q3 <= 32,334 + 1,1824·q2 (FRANJA_ARRIBA de include/config.h la redondea hacia
 abajo). El borde de abajo (punto muerto del cuatro barras viejo) desaparece. Los límites, la franja, la caja y la zona
 plegada se LEEN de include/config.h: Python y el ESP32 aplican las mismas reglas. ESTIMADO: confirmar con el joystick y calibrar la punta con video
 (o con el bloque M de esta prueba) apenas se monte la pieza.
@@ -33,8 +33,10 @@ PINZA = (174.05, 31.17)          # muñeca -> punta en el plano (afuera, arriba)
 H_HOMBRO = 165.0
 C2 = (120.684, -1.0288, -0.0934)  # a2 = C2[0] + C2[1]·q2 + C2[2]·q3
 K3 = (0.851, 0.133)               # a3 = -(K3[0]·q3 + K3[1]·q2)
-CODO_MIN = -160.0                 # μ >= 20°
-CODO_MAX = -20.0
+# ángulo entre brazo y antebrazo = 180 + a3 - a2. CAD del 15/12 (SolidWorks, SIN VERIFICAR): de 34,82° a 156,5°
+ANG_MIN, ANG_MAX = 34.82, 156.5
+CODO_MIN = ANG_MIN - 180.0        # -145,18 (antes -160: μ >= 20°)
+CODO_MAX = ANG_MAX - 180.0        # -23,5 (antes -20)
 
 # ---- límites y restricciones: se LEEN de include/config.h de esta carpeta (los mismos números que usa el firmware:
 # límites con MARGEN_LIMITE, FRANJA_ARRIBA, CAJA_ARRIBA, CAJA_J1_MIN, zona plegada SOLTAR_*, J1_MAX_NORMAL,
@@ -128,7 +130,9 @@ Q1_CERO_REAL = 2.8
 Q1_ESCALA_REAL = 90.0 / (86.1 - 2.8)
 
 REPOSO = (3.0, 14.0, 35.0)        # misma punta que el reposo de hoy (mv 3 17 4)
-CANASTA = (130.0, 44.0, 98.0)     # soltar (J2 44, J3 98: μ ~25°; zona plegada J2 43-45, J3 >= 97)
+CANASTA = (130.0, 5.0, 36.0)      # soltar atrás (CAD: ángulo 36,6°; zona plegada J2 3-5, J3 >= 30). Antes (130, 44, 98):
+                                  # 24,5° entre los eslabones, imposible con el mínimo del CAD
+CANASTA_90 = (90.0, 5.0, 36.0)    # segunda canasta, con J1 al frente (no necesita la zona plegada)
 
 
 def q1_real(q1):
@@ -248,7 +252,7 @@ def problemas(q1, q2, q3, choque=True):
         m.append(f"caja: con J1 >= {CFG['CAJA_J1_MIN']:.0f} y J2 en {q2:.1f}°, J3 hasta {q3_max_caja(q2) - MARGEN_FRANJA:.1f}°")
     a2, a3 = angulos(q2, q3)
     if not CODO_MIN <= a3 - a2 <= CODO_MAX:
-        m.append(f"codo {a3 - a2:.0f}° (μ < 20°)")
+        m.append(f"ángulo entre eslabones {180 + a3 - a2:.1f}° fuera de [{ANG_MIN}, {ANG_MAX}] (CAD)")
     if choque:
         m += choques_q([q1], q2, q3)
     return m
@@ -331,7 +335,7 @@ def camino_libre(s, o, paso=0.25):
                 m.add("camino: pasa sobre la caja con J3 alta")
             a2, a3 = angulos(q2, q3)
             if not CODO_MIN <= a3 - a2 <= CODO_MAX:
-                m.add("camino: codo con μ < 20°")
+                m.add("camino: ángulo entre eslabones fuera del CAD")
         for t in np.linspace(0, 1, max(2, int(math.ceil(n * paso / 2.0)) + 1)):   # choques cada ~2° de J2/J3
             m.update("camino: " + c for c in choques_q(j1s, a[1] + t * (b[1] - a[1]), a[2] + t * (b[2] - a[2])))
     m.update("salida: " + c for c in choques_q([s[0]], s[1], s[2]))

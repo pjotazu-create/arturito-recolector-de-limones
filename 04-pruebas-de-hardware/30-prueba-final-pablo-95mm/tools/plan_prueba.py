@@ -17,6 +17,8 @@ Bloques (ISO 9283 como referencia; los puntos se dan para la PUNTA, en el marco 
   T  trayectorias: T1 P2->P4 y T2 P3->P5 (las diagonales: mueven LAS TRES, J1 ~8°), T3 P2->P3 (solo J1), T4 solo J2
      y T5 solo J3 (desde P1, J1 quieta: el cuatro barras nuevo por separado), --tray-rep veces cada una, ida y vuelta,
      filmando el marcador durante el movimiento.
+  C  canastas (aparte, `--bloques C`): reposo -> canasta de atrás (130, 5, 36) pasando por J1 108 -> foto -> vuelta ->
+     canasta del frente (90, 5, 36) -> foto -> reposo. Mide dónde queda la pinza para soltar (altura de la boca).
   H  homing aparte (ISO: separar el efecto del cero): --homing-rep veces "h" -> reposo -> P1 (foto) -> reposo. Comparar
      con el bloque A corrido con --homing-cada 0 (repetibilidad SIN volver a tomar el cero).
 
@@ -202,6 +204,19 @@ def main():
             ir_o_salir(poses["P1"]["q"], captura="ruido", bloque="R", pose="P1", etiqueta="ruido en P1",
                        segundos=args.ruido_s)
             ir_o_salir(reposo, bloque="R", etiqueta="reposo")
+        elif b == "C":
+            ang = (k.CFG["J1_MAX_NORMAL"] - k.CFG["MARGEN_LIMITE"],) + tuple(k.CANASTA[1:])
+            for n, q in (("canasta 130", k.CANASTA), ("canasta 90", k.CANASTA_90)):
+                poses[n] = {"xyz": [round(v, 1) for v in k.directa(*q)[0]], "q": list(q), "bloque": "C"}
+            pl_r = pl.recoger
+            pl.recoger = False      # J2/J3 primero a la pose de soltar (con J1 donde está), después J1
+            ir_o_salir((pl.s[0],) + tuple(k.CANASTA[1:]), bloque="C", etiqueta="J2/J3 a la pose de soltar")
+            ir_o_salir(ang, bloque="C", etiqueta="J1 a 108 plegado")
+            ir_o_salir(k.CANASTA, captura="quieto", bloque="C", pose="canasta 130", etiqueta="canasta 130")
+            ir_o_salir(ang, bloque="C", etiqueta="vuelta a J1 108")
+            ir_o_salir(k.CANASTA_90, captura="quieto", bloque="C", pose="canasta 90", etiqueta="canasta 90")
+            pl.recoger = pl_r
+            ir_o_salir(reposo, bloque="C", etiqueta="reposo")
         elif b == "H":
             for c in range(1, args.homing_rep + 1):
                 pl.homing(bloque="H", ciclo=c, etiqueta=f"H homing {c}")

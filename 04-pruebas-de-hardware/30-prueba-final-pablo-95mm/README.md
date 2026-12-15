@@ -9,10 +9,10 @@ lo mide.
 
 | | 40 mm (20, respaldo) | 95 mm (esta carpeta) |
 |---|---|---|
-| Franja J2/J3 | tabla medida, J3 ≤ ~88° | recta **q3 ≤ 51,9 + 1,182·q2** (exacta para codo ≥ −160°, μ ≥ 20°) |
+| Franja J2/J3 | tabla medida, J3 ≤ ~88° | recta **q3 ≤ 32,3 + 1,182·q2**: ángulo entre brazo y antebrazo ≥ 34,82° (CAD, sin verificar) |
 | Borde de abajo | q3 − q2 ≥ −34° + tabla | ninguno (no hay punto muerto) |
 | Reposo de los scripts | `mv 3 17 4` | **`mv 3 14 35`** (la punta queda donde quedaba) |
-| Canasta | (130, 46,7, 63) | **(130, 44, 98)**; zona plegada J2 43–45, J3 ≥ 97 (antes 42–51, ≥ 92) |
+| Canasta | (130, 46,7, 63) | **(130, 5, 36)** atrás y **(90, 5, 36)** al frente; zona plegada J2 3–5, J3 ≥ 30 |
 | Homing (finales de carrera) | J2 0, J3 0, retroceso (6, 3) | igual (el codo queda a −120°, antebrazo horizontal) |
 | Caja | J1 ≥ 53,5, tabla J2 64–83 | **J1 ≥ 30**, solo limita con J2 ≥ 75 |
 
@@ -59,7 +59,7 @@ P5 (26,7, 65,3, 51,4).
    `~/venvs/esptool/bin/esptool --port /dev/ttyUSB0 write-flash 0x10000 firmware.bin`. Relanzar el agente.
 2. **Comprobar a mano** con el joystick o `j`: `h`, `mv 3 14 35` (reposo), y subir J3 despacio con J2 en 20/40/60
    hasta ver dónde traba o arrastra: si queda antes de la recta, **bajar `FRANJA_ARRIBA`** en `include/config.h`
-   (Python la lee de ahí; volver a planear y a flashear). La canasta: `mv 100 44 98` y después `mv 130 44 98`,
+   (Python la lee de ahí; volver a planear y a flashear). Las canastas: `mv 3 5 36`, `mv 108 5 36`, `mv 130 5 36` (y `mv 90 5 36`),
    mirando la distancia al mástil.
 3. **Planear** (notebook): `python3 tools/plan_prueba.py --ciclos 1 --tray-rep 1 > plan_verif.json` y
    `python3 tools/plan_prueba.py > plan.json`; copiar la carpeta a `~/scripts/30-prueba-final-pablo-95mm` en la Pi.
@@ -71,6 +71,28 @@ P5 (26,7, 65,3, 51,4).
 
 Corte, Ctrl+C, SIGTERM o cualquier error: manda `s` tres veces (se sostienen donde están). Seguir: brazo al reposo
 (`mv 3 14 35`) y `--desde N` con el paso que indica el corte (el programa avisa si ese paso no arranca en el reposo).
+
+## Límites del CAD (15/12, SIN VERIFICAR en el robot)
+
+Según SolidWorks, el ángulo entre el brazo (J2) y el antebrazo (J3) va de **34,82°** a **156,5°** (el máximo lo puede
+achicar el final de carrera). Antes el código solo pedía ≥ 20°. Con el modelo (ángulo = 180 + a3 − a2):
+
+- **Mínimo 34,82°** → `q3 ≤ 32,334 + 1,1824·q2` (`FRANJA_ARRIBA` en `config.h`; Python la lee de ahí). Es ~19,6° más
+  restrictiva que antes. El máximo (156,5°) no limita en el rango de J2.
+- **La canasta de antes (130, 44, 98) quedaba en 24,5°: imposible.** Con J1 en 130 el mástil solo deja J2 3–10, y la
+  franja nueva deja J3 hasta ~35–38. Canasta nueva **(130, 5, 36)**: ángulo 36,6°; la punta (centro de la pinza)
+  queda a **32 cm de J1 y 35 cm sobre la tapa**, la muñeca a ~32 cm. Con J1 en **90** la misma pose (90, 5, 36) deja
+  la punta en el mismo radio y altura, al frente. Con el limón (51 mm) colgando de la pinza, **la boca de cada
+  canasta tiene que quedar a ~29 cm de la tapa como máximo**.
+- Zona plegada (J1 > 108): J2 3–5 y J3 ≥ 30 (antes 43–45 / ≥ 97). La aproximación (2° abajo) queda adentro.
+- Reposo (3, 14, 35): 45,3°. Es la pose más cerrada de la prueba: todos los puntos quedan ≥ 10° lejos del mínimo,
+  así que la prueba no cambió (mismos 382 mv).
+- Nuevo bloque **C** (`--bloques C`): reposo → canasta 130 → canasta 90 → reposo, con foto. En 130 las cámaras no ven
+  el marcador: la altura de la pinza ahí hay que medirla con cinta.
+
+**Hay que medirlo:** en el paso 2 del orden, subir J3 despacio con J2 en 5, 20, 40 y 60 y anotar dónde traba. Si el
+borde real queda antes de la recta, bajar `FRANJA_ARRIBA`; si queda más arriba, se puede subir, pero nunca más allá
+de lo que deje el CAD sin medirlo.
 
 ## Revisión del 15/12 (ChatGPT, verificada contra el código)
 
@@ -139,10 +161,11 @@ amortiguado con paso limitado (no explota cerca de una singularidad).
 
 ## Pendiente de medir en el robot
 
-1. Franja real de J2/J3 con la pieza de 95 mm (joystick o `j`), y `FRANJA_ARRIBA` si traba antes de la recta.
+1. Franja real de J2/J3 con la pieza de 95 mm (joystick o `j`): el mínimo de 34,82° del CAD y el máximo con el final de carrera.
+1. Las canastas (130, 5, 36) y (90, 5, 36): altura real de la pinza y distancia al mástil (bloque C + cinta).
 2. Límite de J3 (125° PROVISORIO) y el feedforward de J3 (`ff 3 ...`) con la geometría nueva.
 3. Que el homing termine en (3, 6, 3) y que J3 no se trabe al retroceder (la lógica del homing es la de 40 mm).
-4. La canasta (130, 44, 98) y la distancia real al mástil; la caja con J2 ≥ 75 (el modelo tiene ±1–2,5 cm de error).
+4. La caja con J2 ≥ 75 (el modelo tiene ±1–2,5 cm de error).
 5. La versión de OpenCV de la Pi (con 4.6 ahora funciona; confirmarlo en la vuelta de verificación).
 6. La calibración cámara-brazo con 3–4 puntos medidos a cinta (referencia independiente del ajuste).
 
