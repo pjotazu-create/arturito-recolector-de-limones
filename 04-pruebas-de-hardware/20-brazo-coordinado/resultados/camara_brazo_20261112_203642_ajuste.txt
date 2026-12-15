@@ -1,0 +1,32 @@
+camara_brazo_20261112_203642_camara.csv + camara_brazo_20261112_203659_brazo.csv: 9 pares
+
+radio 0 mm, 9 puntos: residuo medio 15.1 mm, RMS 17.9, máx 34.5; dejando cada uno afuera: medio 20.1, máx 40.8 mm
+  punto     residuo   afuera    (brazo_base, mm: medido por el brazo -> predicho por la cámara)
+  P1         19.7     25.2    (  299   401   180) -> (  314   412   185)
+  P2         13.4     18.5    (  399   400   180) -> (  400   411   187)
+  P3         34.5     40.8    (  301   401    59) -> (  287   381    35)
+  P4         23.4     34.0    (   99   550    80) -> (   98   551    56)
+  P6          7.3      9.6    (  400   452    80) -> (  402   446    85)
+  P7          6.7     10.2    (  198   650   119) -> (  196   651   125)
+  P8          6.5      9.8    (  399   549   180) -> (  402   544   184)
+  P9         20.8     28.7    (   99   599   180) -> (   93   605   199)
+  P10         3.8      4.3    (  199   499   120) -> (  203   499   122)
+
+radio 25 mm, 9 puntos: residuo medio 17.2 mm, RMS 20.2, máx 38.2; dejando cada uno afuera: medio 22.3, máx 45.0 mm
+  punto     residuo   afuera    (brazo_base, mm: medido por el brazo -> predicho por la cámara)
+  P1         21.0     26.9    (  299   401   180) -> (  315   413   186)
+  P2         14.4     20.1    (  399   400   180) -> (  404   410   189)
+  P3         38.2     45.0    (  301   401    59) -> (  286   379    32)
+  P4         26.2     36.5    (   99   550    80) -> (   93   552    54)
+  P6         10.1     12.6    (  400   452    80) -> (  405   444    84)
+  P7          7.6     11.1    (  198   650   119) -> (  195   652   125)
+  P8         10.2     14.0    (  399   549   180) -> (  406   544   186)
+  P9         24.9     32.7    (   99   599   180) -> (   88   608   201)
+  P10         1.9      2.2    (  199   499   120) -> (  201   499   121)
+
+TF brazo_base -> stereo_camera_link (cámara izquierda = la de atrás):
+  x +0.1961  y -0.2694  z +0.3833 m     (a cinta: +0.195 -0.330 +0.327; diferencia 83 mm)
+  roll +0.0425  pitch +0.2415  yaw +1.5810 rad   (+2.4° +13.8° +90.6°)
+  mira hacia (-0.01 +0.97 -0.24) en brazo_base (izquierda = +y; inclinación -13.8°)
+
+  ros2 launch mision mision.launch.py x:=0.1961 y:=-0.2694 z:=0.3833 roll:=0.0425 pitch:=0.2415 yaw:=1.5810

@@ -1,0 +1,10 @@
+{
+ "n": 7,
+ "fecha": "2026-12-02 21:30",
+ "coef": {
+  "adelante": [-17.5, 0.0, 0.0],
+  "izquierda": [5.24, 0.0, 0.0],
+  "arriba": [40.23, 0.0, 0.0]
+ },
+ "nota": "copia del de la Pi (2/12 noche): 7 puntos centrados con la app (ajuste_app.py); despues, a pedido del usuario, 1 cm a la derecha (izquierda 15.24 -> 5.24) y 1,75 cm menos adentro (adelante 0 -> -17.5). El CSV (resultados/ajuste_20261202.csv) quedo en la Pi"
+}

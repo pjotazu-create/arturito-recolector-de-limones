@@ -1,0 +1,12 @@
+{
+  "fecha": "2026-12-02",
+  "id": 11,
+  "diccionario": "DICT_4X4_50",
+  "lado_negro_mm": 33.6,
+  "centro_respecto_muneca_mm": {"derecha": 89.0, "arriba": 19.0, "a_lo_largo_de_los_dedos": null},
+  "notas": [
+    "Medido por el usuario (calibre) desde el centro de la muñeca. 'Derecha' tal como se ve desde la cámara (hacia el frente del robot con la pinza apuntando a la izquierda); sin medida a lo largo de los dedos (se toma 0).",
+    "Valor inicial: el ajuste con las fotos de la sesión (poses con q conocidas) estima el desplazamiento real y lo compara con esta medida.",
+    "ID 10 retirado (lo tapaba el antebrazo en la cámara izquierda)."
+  ]
+}

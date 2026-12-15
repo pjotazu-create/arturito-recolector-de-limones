@@ -1,0 +1,94 @@
+{
+	"folders": [
+		{
+			"path": "."
+		},
+		{
+			"path": "00-hola-mundo"
+		},
+		{
+			"path": "01-imu-mpu9250"
+		},
+		{
+			"path": "02-imu-ros2"
+		},
+		{
+			"path": "03-hcsr04"
+		},
+		{
+			"path": "04-gps-up501"
+		},
+		{
+			"path": "05-gps-ros2"
+		},
+		{
+			"path": "06-motor-36gp555"
+		},
+		{
+			"path": "07-motor-rampa-vueltas"
+		},
+		{
+			"path": "08-motor-5840-l298n"
+		},
+		{
+			"path": "10-control-lazo-cerrado"
+		},
+		{
+			"path": "11-led-rgb-s3"
+		},
+		{
+			"path": "12-j1-base"
+		},
+		{
+			"path": "13-j2-hombro"
+		},
+		{
+			"path": "14-j3-codo"
+		},
+		{
+			"path": "15-ibt2-j3-c3"
+		},
+		{
+			"path": "16-l298n-j3-c3"
+		},
+		{
+			"path": "17-brazo-joystick"
+		},
+		{
+			"path": "18-finales-de-carrera"
+		},
+		{
+			"path": "19-j2-j3-conjunto"
+		},
+		{
+			"path": "20-brazo-coordinado"
+		},
+		{
+			"path": "21-servo-mg996r-pinza"
+		},
+		{
+			"path": "22-servo-muneca"
+		},
+		{
+			"path": "23-servos-wroom"
+		},
+		{
+			"path": "24-bumpers-s3"
+		},
+		{
+			"path": "25-teleop-pi"
+		},
+		{
+			"path": "26-sim-alcance-arbolito"
+		},
+		{
+			"path": "27-aruco-arbol"
+		},
+		{
+			"path": "28-corriente-acs712"
+		}
+	],
+	"settings": {
+		"platformio-ide.autoRebuildAutocompleteIndex": false
+	}
+}

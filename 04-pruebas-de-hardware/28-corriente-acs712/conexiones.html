@@ -1,0 +1,228 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Conexiones ACS712 pinza</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link href="https://fonts.googleapis.com/css2?family=Barlow:wght@400;600;700&family=Barlow+Condensed:wght@600;700&display=swap" rel="stylesheet">
+<style>
+/* VOICE: práctico, de banco de trabajo: lo que se mira con el soldador en la mano.
+   IDEA: la tarjeta de cableado pegada al lado del robot, con los cables de su color real.
+   PICTURE: el esquema grande, buck → ACS712 → servos → ESP32; cada paso enciende sus cables.
+   COLOUR and TYPE: papel blanco (noche: grafito), rojo 6 V, naranja 5 V, azul analógico, ámbar señal; Barlow.
+   LAYOUT: título corto, esquema + pasos lado a lado (apilados en angosto), después tabla y errores. */
+:root{color-scheme:light dark;--bg:light-dark(#fbfbf8,#14171c);--card:light-dark(#ffffff,#1d2128);--ink:light-dark(#16181d,#e9ebef);
+--mut:light-dark(#5b616c,#a3a9b4);--line:light-dark(#d9dbe0,#323843);
+--v6:#d7263d;--v5:light-dark(#e07b00,#ff9d2e);--an:light-dark(#1f62d0,#5a9bff);--sg:light-dark(#b98500,#f2c230);--gnd:light-dark(#1a1c20,#d9dce2)}
+:root[data-theme=light]{color-scheme:light}:root[data-theme=dark]{color-scheme:dark}
+*{box-sizing:border-box;min-width:0}
+body{margin:0;background:var(--bg);color:var(--ink);font:16px/1.55 Barlow,system-ui,sans-serif;overflow-x:clip}
+.band{padding:clamp(24px,4vw,56px) max(5vw,16px);max-width:1340px;margin:0 auto}
+h1{font:700 clamp(32px,4.4vw,48px)/1.05 "Barlow Condensed",Barlow,sans-serif;margin:0 0 10px;text-wrap:balance}
+h2{font:700 26px/1.1 "Barlow Condensed",Barlow,sans-serif;margin:0 0 12px}
+.lead{max-width:68ch;color:var(--mut);margin:0}
+.lead b{color:var(--ink)}
+.main{display:grid;grid-template-columns:minmax(0,1fr) 340px;gap:24px;margin-top:24px;align-items:start}
+@media(max-width:1000px){.main{grid-template-columns:minmax(0,1fr)}}
+.fig{background:var(--card);border:1px solid var(--line);border-radius:14px;padding:10px;margin:0}
+.fig .scroll{overflow-x:auto}
+.fig svg{display:block;width:100%;height:auto;min-width:760px;color:var(--ink)}
+figcaption{font-size:14px;color:var(--mut);padding:8px 6px 2px}
+svg text{font-family:Barlow,sans-serif;font-size:13px;fill:currentColor}
+svg .t{font-weight:700;font-size:16px}
+svg .s{font-size:12px;fill:var(--mut)}
+svg .box{fill:var(--card);stroke:currentColor;stroke-width:1.6}
+svg .w{fill:none;stroke-width:4;stroke-linejoin:round;stroke-linecap:round;transition:opacity .25s}
+svg .halo{fill:none;stroke:var(--card);stroke-width:11;stroke-linejoin:round}
+svg .dot{stroke:none}
+svg.dim .w:not(.on),svg.dim .dot:not(.on){opacity:.12}
+svg .w.on{stroke-width:5.5}
+@media(prefers-reduced-motion:reduce){svg .w{transition:none}}
+.steps{background:var(--card);border:1px solid var(--line);border-radius:14px;padding:18px}
+.steps ol{list-style:none;margin:0;padding:0;display:grid;gap:6px}
+.steps button.st{all:unset;box-sizing:border-box;display:grid;grid-template-columns:30px 1fr;gap:10px;width:100%;padding:10px;border-radius:10px;cursor:pointer;min-height:44px}
+.steps button.st:hover{background:color-mix(in srgb,var(--ink) 6%,transparent)}
+.steps button.st:focus-visible,.nav button:focus-visible{outline:3px solid var(--an);outline-offset:2px}
+.steps button.st[aria-current=step]{background:color-mix(in srgb,var(--v6) 12%,transparent)}
+.n{width:30px;height:30px;border-radius:50%;display:grid;place-items:center;font-weight:700;border:2px solid var(--line)}
+[aria-current=step] .n{background:var(--v6);border-color:var(--v6);color:#fff}
+.st b{display:block;line-height:1.25}
+.st span.d{display:none;font-size:15px;color:var(--mut);margin-top:4px}
+[aria-current=step] span.d{display:block;color:var(--ink)}
+.nav{display:flex;gap:8px;margin-top:14px;flex-wrap:wrap}
+.nav button{font:600 15px Barlow,sans-serif;min-height:44px;padding:0 16px;border-radius:10px;border:1px solid var(--line);background:var(--bg);color:var(--ink);cursor:pointer}
+.legend{display:flex;flex-wrap:wrap;gap:8px 18px;margin:14px 0 0;padding:0;list-style:none;font-size:15px}
+.legend i{display:inline-block;width:26px;height:5px;border-radius:3px;vertical-align:middle;margin-right:7px}
+.grid2{display:grid;grid-template-columns:repeat(auto-fit,minmax(min(100%,420px),1fr));gap:28px}
+table{border-collapse:collapse;width:100%;font-size:15px}
+th,td{text-align:left;padding:8px 10px;border-bottom:1px solid var(--line);vertical-align:top}
+th{font-weight:700;color:var(--mut)}
+td i{display:inline-block;width:12px;height:12px;border-radius:3px;margin-right:6px;vertical-align:-1px}
+ul.warn{margin:0;padding-left:1.1em}ul.warn li{margin-bottom:8px}
+.note{border-left:4px solid var(--v6);padding:4px 0 4px 14px;margin-top:18px}
+@media(max-width:600px){table{font-size:13px}.stack thead{display:none}.stack tr{display:grid;padding-block:10px}.stack td{display:flow-root;border:0;padding:3px 0;padding-inline-start:8em;text-align:start}.stack td::before{content:attr(data-l);float:inline-start;width:7.5em;margin-inline-start:-8em;white-space:normal;color:var(--mut)}.stack td:empty{display:none}}
+</style><script>new MutationObserver(()=>{for(const c of document.querySelectorAll('.stack td:not([data-l])')){let i=0,p=c;while(p=p.previousElementSibling)i+=p.colSpan;c.dataset.l=c.closest('table').rows[0].cells[i]?.textContent||''}}).observe(document,{childList:true,subtree:true})</script></head>
+<body>
+<div class="band">
+<h1>Cómo se conecta el sensor de corriente de la pinza</h1>
+<p class="lead">El 6 V del buck se <b>bifurca antes del ACS712</b>: la muñeca va directo y solo el cable rojo de la pinza pasa por el sensor (IP+ → IP−). Los negativos van todos juntos al GND común, sin pasar por el sensor. Prueba 28, WROOM del brazo.</p>
+
+<div class="main">
+<figure class="fig">
+<div class="scroll">
+<svg id="dg" viewBox="0 0 1000 600" role="img" aria-label="Esquema: el buck de 6 V se bifurca; una rama va directo al servo de la muñeca y la otra pasa por IP+ e IP− del ACS712 hasta el servo de la pinza. El ACS712 se alimenta con 5 V de la ESP32 y su salida pasa por un divisor de 10 k y 20 k al GPIO 15. Todos los GND unidos.">
+<!-- componentes -->
+<rect class="box" x="30" y="100" width="170" height="170" rx="10"/>
+<text class="t" x="115" y="180" text-anchor="middle">Buck 3</text>
+<text class="s" x="115" y="200" text-anchor="middle">salida 6 V</text>
+<text x="190" y="145" text-anchor="end">OUT +</text><text x="190" y="235" text-anchor="end">OUT −</text>
+<path d="M0 140H30M0 230H30" stroke="currentColor" stroke-width="2" stroke-dasharray="4 4" fill="none"/>
+<text class="s" x="4" y="128">12 V +</text><text class="s" x="4" y="218">12 V −</text>
+
+<rect class="box" x="420" y="200" width="190" height="110" rx="8"/>
+<rect class="box" x="445" y="182" width="140" height="30" rx="4"/>
+<circle cx="480" cy="197" r="8" fill="none" stroke="currentColor" stroke-width="1.6"/><path d="M474 197h12" stroke="currentColor" stroke-width="1.6"/>
+<circle cx="550" cy="197" r="8" fill="none" stroke="currentColor" stroke-width="1.6"/><path d="M544 197h12" stroke="currentColor" stroke-width="1.6"/>
+<text x="480" y="230" text-anchor="middle" font-weight="700">IP+</text><text x="550" y="230" text-anchor="middle" font-weight="700">IP−</text>
+<text class="t" x="515" y="258" text-anchor="middle">ACS712 · 30A</text>
+<text x="470" y="300" text-anchor="middle">VCC</text><text x="515" y="300" text-anchor="middle">GND</text><text x="560" y="300" text-anchor="middle">OUT</text>
+
+<rect class="box" x="790" y="30" width="180" height="110" rx="10"/>
+<text class="t" x="880" y="78" text-anchor="middle">Servo muñeca</text>
+<text class="s" x="880" y="98" text-anchor="middle">giro · señal GPIO 14</text>
+<text x="800" y="59">+</text><text x="800" y="89">−</text><text x="800" y="119">S</text>
+
+<rect class="box" x="790" y="220" width="180" height="110" rx="10"/>
+<text class="t" x="880" y="268" text-anchor="middle">Servo pinza</text>
+<text class="s" x="880" y="288" text-anchor="middle">apertura · señal GPIO 4</text>
+<text x="800" y="249">+</text><text x="800" y="279">−</text><text x="800" y="309">S</text>
+
+<rect class="box" x="300" y="450" width="440" height="135" rx="10"/>
+<text class="t" x="520" y="540" text-anchor="middle">ESP32 WROOM-32D (brazo)</text>
+<g fill="currentColor"><rect x="334" y="446" width="12" height="10"/><rect x="394" y="446" width="12" height="10"/><rect x="514" y="446" width="12" height="10"/><rect x="594" y="446" width="12" height="10"/><rect x="684" y="446" width="12" height="10"/></g>
+<text x="340" y="478" text-anchor="middle">GND</text><text x="400" y="478" text-anchor="middle">VIN 5V</text><text x="520" y="478" text-anchor="middle">G14</text><text x="600" y="478" text-anchor="middle">G4</text><text x="690" y="478" text-anchor="middle">G15</text>
+
+<!-- cables: data-s = pasos que los encienden -->
+<path class="w" data-s="2" stroke="var(--gnd)" d="M200 230H240V400"/>
+<path class="w" data-s="2" stroke="var(--gnd)" d="M240 400H760"/>
+<path class="w" data-s="2" stroke="var(--gnd)" d="M790 85H760V400"/>
+<path class="w" data-s="2" stroke="var(--gnd)" d="M790 275H760"/>
+<path class="w" data-s="2" stroke="var(--gnd)" d="M340 450V400"/>
+<path class="w" data-s="2 6" stroke="var(--gnd)" d="M515 310V400"/>
+<path class="w" data-s="3 4" stroke="var(--v6)" d="M200 140H290"/>
+<path class="w" data-s="3" stroke="var(--v6)" d="M290 140V55H790"/>
+<path class="w" data-s="4" stroke="var(--v6)" d="M290 140H480V190"/>
+<path class="w" data-s="4" stroke="var(--v6)" d="M550 190V120H700V245H790"/>
+<path class="w" data-s="6" stroke="var(--v5)" d="M470 310V360H400V450"/>
+<path class="w" data-s="7" stroke="var(--an)" d="M560 310V330H575"/>
+<path class="w" data-s="7" stroke="var(--an)" d="M635 330H690V450"/>
+<path class="w" data-s="7" stroke="var(--an)" d="M660 330V345M660 385V400"/>
+<path class="w" data-s="5" stroke="var(--sg)" d="M790 305H775V435H600V450"/>
+<path class="w" data-s="5" stroke="var(--sg)" d="M790 115H745V420H520V450"/>
+
+<!-- resistencias y uniones -->
+<g class="w" data-s="7" stroke="none"><rect x="575" y="322" width="60" height="16" rx="3" fill="var(--card)" stroke="currentColor" stroke-width="1.6"/>
+<rect x="652" y="345" width="16" height="40" rx="3" fill="var(--card)" stroke="currentColor" stroke-width="1.6"/></g>
+<text x="605" y="356" text-anchor="middle" font-weight="700">10 kΩ</text>
+<text x="646" y="370" text-anchor="end" font-weight="700">20 kΩ</text>
+<text class="s" x="672" y="318">≈1,67 V</text>
+<circle class="dot" data-s="3 4" cx="290" cy="140" r="7" fill="var(--v6)"/>
+<circle class="dot" data-s="2" cx="760" cy="275" r="6" fill="var(--gnd)"/>
+<circle class="dot" data-s="2" cx="340" cy="400" r="6" fill="var(--gnd)"/>
+<circle class="dot" data-s="2 6" cx="515" cy="400" r="6" fill="var(--gnd)"/>
+<circle class="dot" data-s="7" cx="660" cy="400" r="6" fill="var(--gnd)"/>
+<circle class="dot" data-s="7" cx="660" cy="330" r="6" fill="var(--an)"/>
+
+<!-- rótulos de cables -->
+<text x="245" y="131" text-anchor="middle" font-weight="700" fill="var(--v6)">6 V</text>
+<text x="300" y="166">bifurcación</text>
+<text x="540" y="46">6 V directo a la muñeca</text>
+<text x="560" y="111">6 V que salió del sensor</text>
+<text x="252" y="392">GND común</text>
+<text x="436" y="352" font-weight="700" fill="var(--v5)">5 V</text>
+</svg>
+</div>
+<figcaption>Un punto lleno es una unión. Si dos cables se cruzan sin punto, no están conectados. Toca un paso para resaltar solo sus cables.</figcaption>
+<ul class="legend">
+<li><i style="background:var(--v6)"></i>6 V del buck</li>
+<li><i style="background:var(--gnd)"></i>GND común</li>
+<li><i style="background:var(--v5)"></i>5 V (VIN) para el sensor</li>
+<li><i style="background:var(--an)"></i>Salida analógica y divisor</li>
+<li><i style="background:var(--sg)"></i>Señal de los servos</li>
+</ul>
+</figure>
+
+<aside class="steps">
+<h2>Paso a paso</h2>
+<ol id="ls">
+<li><button class="st" data-k="1"><span class="n">1</span><span><b>Apagar todo</b><span class="d">Apaga los 12 V (y con eso el buck) y desconecta el USB de la ESP32. Cablea siempre sin tensión.</span></span></button></li>
+<li><button class="st" data-k="2"><span class="n">2</span><span><b>GND común</b><span class="d">Une el OUT − del buck con el GND de la ESP32, el − de los dos servos y el GND del ACS712. Ningún negativo pasa por IP+ / IP−.</span></span></button></li>
+<li><button class="st" data-k="3"><span class="n">3</span><span><b>6 V a la muñeca</b><span class="d">Del OUT + del buck sale el rojo principal. En la bifurcación una rama va <b>directo</b> al + de la muñeca, igual que ahora.</span></span></button></li>
+<li><button class="st" data-k="4"><span class="n">4</span><span><b>6 V a la pinza por el sensor</b><span class="d">Corta el rojo de la pinza <b>después</b> de la bifurcación. El lado que viene del buck va a IP+ y el lado que va al servo, a IP−. Ajusta bien los tornillos.</span></span></button></li>
+<li><button class="st" data-k="5"><span class="n">5</span><span><b>Señales de los servos</b><span class="d">La señal de la pinza va al GPIO 4 y la de la muñeca al GPIO 14, como antes. No cambian.</span></span></button></li>
+<li><button class="st" data-k="6"><span class="n">6</span><span><b>Alimentar el sensor</b><span class="d">El VCC del ACS712 va a VIN (5 V) de la ESP32 y su GND, al GND común.</span></span></button></li>
+<li><button class="st" data-k="7"><span class="n">7</span><span><b>Divisor y GPIO 15</b><span class="d">OUT → 10 kΩ → punto medio. Del punto medio, 20 kΩ a GND y un cable al GPIO 15. <b>Antes de conectar el GPIO 15</b>, alimenta la ESP32 y mide el punto medio contra GND: tiene que dar ≈1,6–1,7 V. Si da más de 3,3 V, revisa el divisor.</span></span></button></li>
+<li><button class="st" data-k="8"><span class="n">8</span><span><b>Primer ensayo</b><span class="d">Con el servo suelto y los 12 V prendidos: <code>acs712.py grabar --ensayo quieto</code>. Después <code>a 90</code> / <code>a 0</code>. Si al cerrar la corriente sale negativa, invierte IP+ e IP−.</span></span></button></li>
+</ol>
+<div class="nav"><button id="pv">← Anterior</button><button id="nx">Siguiente →</button><button id="al">Ver todo</button></div>
+</aside>
+</div>
+</div>
+
+<div class="band grid2">
+<section>
+<h2>Tabla de conexiones</h2>
+<table class="stack">
+<thead><tr><th>Desde</th><th>Hasta</th><th>Cable</th></tr></thead>
+<tbody>
+<tr><td>Buck OUT +</td><td>Bifurcación (rojo principal)</td><td><i style="background:var(--v6)"></i>6 V</td></tr>
+<tr><td>Bifurcación</td><td>+ servo muñeca (directo)</td><td><i style="background:var(--v6)"></i>6 V</td></tr>
+<tr><td>Bifurcación</td><td>IP+ del ACS712</td><td><i style="background:var(--v6)"></i>6 V, igual o más grueso que el del servo</td></tr>
+<tr><td>IP− del ACS712</td><td>+ servo pinza</td><td><i style="background:var(--v6)"></i>6 V</td></tr>
+<tr><td>Buck OUT −</td><td>− de los dos servos, GND ESP32, GND ACS712</td><td><i style="background:var(--gnd)"></i>GND común</td></tr>
+<tr><td>ACS712 VCC</td><td>VIN (5 V) de la ESP32</td><td><i style="background:var(--v5)"></i>5 V</td></tr>
+<tr><td>ACS712 OUT</td><td>10 kΩ → punto medio</td><td><i style="background:var(--an)"></i>analógica</td></tr>
+<tr><td>Punto medio</td><td>20 kΩ → GND, y GPIO 15</td><td><i style="background:var(--an)"></i>≈1,67 V en reposo</td></tr>
+<tr><td>Señal servo pinza</td><td>GPIO 4</td><td><i style="background:var(--sg)"></i>señal</td></tr>
+<tr><td>Señal servo muñeca</td><td>GPIO 14</td><td><i style="background:var(--sg)"></i>señal</td></tr>
+</tbody>
+</table>
+</section>
+<section>
+<h2>Errores que hay que evitar</h2>
+<ul class="warn">
+<li><b>OUT directo al GPIO 15, sin divisor.</b> El sensor da hasta 5 V y el pin aguanta 3,3 V.</li>
+<li><b>Poner el sensor en el negativo.</b> Va en el rojo (+) de la pinza. El negativo va directo al GND común.</li>
+<li><b>Bifurcar después del sensor.</b> En ese caso también mide la muñeca.</li>
+<li><b>GND del buck separado del de la ESP32.</b> Sin GND común, la lectura y la señal de los servos no tienen referencia.</li>
+<li><b>Cable fino en IP+ / IP−.</b> Con el servo trabado sobre el limón pueden pasar 2–3 A.</li>
+</ul>
+<p class="note"><b>¿Por qué no en el cable principal?</b> Aunque los servos se muevan en momentos distintos, la muñeca consume también quieta: da pulsos para sostener la posición, y más con el peso de la pinza. Esa corriente se sumaría a la de la pinza y taparía la subida que indica el agarre.</p>
+</section>
+</div>
+
+<script>
+{
+const svg=document.getElementById('dg');
+for(const p of svg.querySelectorAll('path.w')){const h=p.cloneNode();h.removeAttribute('class');h.removeAttribute('stroke');h.setAttribute('class','halo');p.before(h)}
+const bs=[...document.querySelectorAll('button.st')];
+let cur=0;
+const show=k=>{
+  cur=k;
+  bs.forEach(b=>b.toggleAttribute('aria-current',false));
+  if(k>0){const b=bs[k-1];b.setAttribute('aria-current','step')}
+  const lit=k>=2&&k<=7;
+  svg.classList.toggle('dim',lit);
+  for(const e of svg.querySelectorAll('.w,.dot'))e.classList.toggle('on',lit&&(e.dataset.s||'').split(' ').includes(String(k)));
+};
+bs.forEach((b,i)=>b.addEventListener('click',()=>show(i+1)));
+document.getElementById('pv').addEventListener('click',()=>show(Math.max(1,cur-1)));
+document.getElementById('nx').addEventListener('click',()=>show(Math.min(bs.length,cur+1)));
+document.getElementById('al').addEventListener('click',()=>show(0));
+document.addEventListener('keydown',e=>{if(e.key==='ArrowRight')show(Math.min(bs.length,cur+1));if(e.key==='ArrowLeft')show(Math.max(1,cur-1))});
+show(1);
+}
+</script>
+</body>
+</html>

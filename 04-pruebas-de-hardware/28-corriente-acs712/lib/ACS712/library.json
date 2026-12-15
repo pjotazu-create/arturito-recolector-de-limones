@@ -1,0 +1,7 @@
+{
+  "name": "ACS712",
+  "version": "0.1.0",
+  "description": "Sensor de corriente ACS712 (05B / 20A / 30A) leído por el ADC del ESP32 a través de un divisor",
+  "frameworks": "arduino",
+  "platforms": "espressif32"
+}

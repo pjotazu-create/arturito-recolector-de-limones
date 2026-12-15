@@ -1,0 +1,6 @@
+{"fecha": "2026-11-12",
+ "origen": "20-brazo-coordinado/tools/ajuste_camara.py con camara_brazo_20261112_203642_camara.csv y _203659_brazo.csv, sin P5, radio 25 mm",
+ "nota": "cámara rectificada izquierda (mm, x der, y abajo, z adelante) -> brazo_base (x adelante, y izquierda, z arriba): p_bb = R·p_cam + t. Error dejando uno afuera 22 mm. No depende del balancín (solo de la cámara en el mástil)",
+ "R": [[0.999149, -0.040033, -0.009916], [4.6e-05, -0.239344, 0.970935], [-0.041242, -0.970109, -0.239139]],
+ "t_mm": [196.137, -269.364, 383.335],
+ "loo_mm": 22.3}
