@@ -82,7 +82,27 @@ def _leer_config(ruta=CONFIG_H):
     return c
 
 
-CFG = _leer_config()
+def _revisar_config(c):
+    """La lectura con expresiones regulares depende del formato de config.h: si algo salió raro, no seguir."""
+    mal = []
+    for j, d in c["CFG"].items():
+        lo, hi = d["lim"]
+        if not (0 <= lo < hi <= 200) or not 0 < d["tolPos"] < 2:
+            mal.append(f"{j}: límites {d['lim']} / tolPos {d['tolPos']}")
+    for t in ("FRANJA_ARRIBA", "CAJA_ARRIBA", "FRANJA_ABAJO"):
+        x = c[t][:, 0]
+        if len(x) < 1 or np.any(np.diff(x) <= 0):
+            mal.append(f"{t}: tabla vacía o J2 no creciente")
+    if len(c["APROX_GRADOS"]) != 3 or len(c["APROX_MISMO_SENTIDO"]) != 3:
+        mal.append("APROX_GRADOS / APROX_MISMO_SENTIDO")
+    if not c["SOLTAR_Q2_MIN"] < c["SOLTAR_Q2_MAX"]:
+        mal.append("SOLTAR_Q2_MIN/MAX")
+    if mal:
+        raise SystemExit(f"{CONFIG_H}: lectura dudosa ({'; '.join(mal)}): revisar el formato de config.h")
+    return c
+
+
+CFG = _revisar_config(_leer_config())
 ML = CFG["MARGEN_LIMITE"]
 LIM = [CFG["CFG"][j]["lim"] for j in ("J1", "J2", "J3")]        # límites propios (sin margen)
 TOLPOS = [CFG["CFG"][j]["tolPos"] for j in ("J1", "J2", "J3")]
@@ -295,6 +315,11 @@ def camino_libre(s, o, paso=0.25):
     if exceso_caja(q1c, s[1], s[2]) > -MARGEN_CAMINO:
         m.add("caja: J3 ya alta al salir para la J1 del camino")
     pr = punto_previo(s, o)
+    if max(o[0], s[0]) > Q1_LIM[1] and not plegado(pr[1], pr[1], pr[2]):
+        # el firmware solo mira la salida y la llegada, pero su freno continuo corta si J2/J3 salen de la zona con J1
+        # pasada: el punto previo (2° abajo) también tiene que quedar plegado (la zona es un rectángulo: con salida,
+        # previo y llegada adentro, las dos rectas también)
+        m.add(f"aproximación: el punto previo (J2 {pr[1]:.1f}, J3 {pr[2]:.1f}) sale de la zona plegada con J1 pasada 108")
     j1s = np.linspace(min(s[0], o[0]), max(s[0], o[0]), max(2, int(math.ceil(abs(o[0] - s[0]) / 2.0)) + 1))
     for a, b in ((s, pr), (pr, o)):
         n = max(2, int(math.ceil(max(abs(b[1] - a[1]), abs(b[2] - a[2])) / paso)) + 1)

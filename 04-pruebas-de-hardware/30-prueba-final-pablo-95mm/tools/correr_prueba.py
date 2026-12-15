@@ -58,7 +58,11 @@ ANG = re.compile(r"q=(-?[\d.]+),(-?[\d.]+),(-?[\d.]+);e=(\d),(\d),(\d);c=(\d)(\d
 ERRORES = ("MV_ERROR", "HOMING_ERROR", "Fuera de", "J2 y J3 fuera", "J2 y J3 necesitan", "Uso:", "Hardware sin",
            "J1 pasada", "Sobre la caja", ">> El camino recto sale", "Comando perdido", "Comando desconocido",
            ">> mv CORTADO", ">> Homing CORTADO", ">> FRANJA", ">> CAJA", ">> PLEGADO", "Homing:")
-ERRORES_EN = ("MV_ERROR", "HOMING_ERROR", "sin cero", " CORTADA:")
+ERRORES_EN = ("MV_ERROR", "HOMING_ERROR", " CORTADA:")
+# rechazo de un comando por falta de cero ("J2 sin cero: primero "h"."). OJO: el homing normal avisa ">> Alguna sin
+# cero: bajan juntas..." y eso NO es un error (2.a revisión del 15/12)
+ERROR_RE = re.compile(r"^J[123] sin cero:")
+QUIETA = (2, 3, 4)          # e del estado: llegó, firme, frenada (1 = todavía yendo; 0 suelta; 5, 6 moviéndose)
 REINTENTABLES = ("no quedan firmes",)          # nunca "no sigue la trayectoria" ni "se mueve al revés"
 E_MAX_LLEGO = 1.0                               # ° de |error| máximo aceptado en un LLEGO
 AQUI = Path(__file__).absolute().parent
@@ -112,7 +116,11 @@ class IoRos:
         from sensor_msgs.msg import CameraInfo, Image
         from std_msgs.msg import String
         self.rclpy, self.String = rclpy, String
-        rclpy.init()
+        try:   # sin los manejadores de señales de rclpy: Ctrl+C y SIGTERM los maneja este programa (mandar "s" antes)
+            from rclpy.signals import SignalHandlerOptions
+            rclpy.init(signal_handler_options=SignalHandlerOptions.NO)
+        except (ImportError, TypeError):
+            rclpy.init()
         self.n = Node("prueba_30")
         self.pub = self.n.create_publisher(String, "/brazo/comando", 10)
         self.n.create_subscription(String, "/brazo/estado", lambda m: prueba.al_estado(m.data, time.time()), 10)
@@ -158,7 +166,9 @@ def validar_plan(plan, k):
     if meta.get("version", 1) < 2:
         mal.append("plan viejo (versión 1): volver a generarlo con plan_prueba.py")
     sha = hashlib.sha256(k.CONFIG_H.read_bytes()).hexdigest()
-    if meta.get("config_h_sha256") not in (None, sha):
+    if not meta.get("config_h_sha256"):
+        mal.append("el plan no dice con qué include/config.h se hizo: volver a generarlo con plan_prueba.py")
+    elif meta["config_h_sha256"] != sha:
         mal.append("include/config.h cambió desde que se hizo el plan: volver a generarlo (y flashear ese config.h)")
     reposo = meta.get("reposo")
     if not reposo or len(reposo) != 3 or not all(math.isfinite(float(v)) for v in reposo) or k.problemas(*reposo):
@@ -294,7 +304,7 @@ class Prueba:
             self.io.girar(0.05)
             while self.resp:
                 l = self.resp.pop(0)
-                if l.startswith(ERRORES) or any(e in l for e in ERRORES_EN):
+                if l.startswith(ERRORES) or any(e in l for e in ERRORES_EN) or ERROR_RE.match(l):
                     return l, False
                 if l.startswith(buenos):
                     return l, True
@@ -403,14 +413,25 @@ class Prueba:
         self.log(f"   {l}")
         self.io.girar(0.5)
         self.estado_nuevo(max(t_cmd, time.time() - 0.05))
+        self.esperar_quieto(5.0, "después de 'h'")
         pose = self.k.HOMING_POSE
         tol = self.k.CFG["HOMING_TOL_SIN_FIRME"] + 0.5
         if self.c != "111":
             raise Abortar(f"después de 'h' los ceros son {self.c}")
         if max(abs(a - b) for a, b in zip(self.q, pose)) > tol:
             raise Abortar(f"después de 'h' el brazo está en {self.q}, no en {list(pose)} (± {tol:.1f}°)")
-        if any(e in (0, 5, 6) for e in self.e):
-            raise Abortar(f"después de 'h' alguna articulación sigue moviéndose o suelta (e = {self.e})")
+
+    def esperar_quieto(self, timeout, cuando):
+        """Las tres quietas (e en QUIETA: llegó, firme o frenada) en un estado nuevo; si no, Abortar."""
+        fin = time.time() + timeout
+        while True:
+            t = time.time()
+            self.estado_nuevo(t - 0.05)
+            if all(e in QUIETA for e in self.e):
+                return
+            if t > fin:
+                raise Abortar(f"{cuando}: alguna articulación no está quieta (e = {self.e}; 1 = yendo, 0 = suelta)")
+            self.io.girar(0.1)
 
     def preparar(self):
         """Confirma vel y muñeca antes del primer movimiento (si no, Abortar sin haber movido nada)."""
@@ -427,14 +448,32 @@ class Prueba:
                 raise Abortar(f"la muñeca no confirmó 'mn 0' (SERVO_LLEGO,muneca,1500): {l}")
 
     def detener(self, motivo):
-        """Corte: "s" tres veces (las tres se sostienen donde están), antes de cerrar nada."""
+        """Corte: "s" tres veces, antes de cerrar nada, y CONFIRMAR con un estado nuevo que ninguna sigue moviéndose
+        (pedida no es lo mismo que confirmada: si no se confirma, avisar que hay que usar la seta)."""
+        enviados = 0
+        t0 = time.time()
         for _ in range(3):
             try:
                 self.mandar("s")
+                enviados += 1
                 self.io.girar(0.1)
-            except Exception as ex:   # noqa: BLE001 (seguir intentando)
+            except BaseException as ex:   # noqa: BLE001 (seguir intentando)
                 print(f"  (no pude mandar 's': {ex})", flush=True)
-        self.log(f"CORTE: {motivo}. Mandé 's': las tres se sostienen donde están.")
+        confirmada = False
+        if enviados:
+            try:
+                fin = time.time() + 3.0
+                while time.time() < fin and not confirmada:
+                    self.io.girar(0.1)
+                    confirmada = self.t_estado > t0 + 0.2 and self.e is not None and not any(e in (5, 6) for e in self.e)
+            except BaseException as ex:   # noqa: BLE001
+                print(f"  (no pude leer el estado: {ex})", flush=True)
+        if confirmada:
+            self.log(f"CORTE: {motivo}. Parada CONFIRMADA: ninguna articulación siguiendo ni en homing (e = {self.e}).")
+        else:
+            self.log(f"CORTE: {motivo}. ¡Parada NO CONFIRMADA ('s' mandado {enviados}/3; ningún estado nuevo "
+                     f"muestra el brazo quieto)! Mirar el brazo y usar la SETA si se sigue moviendo.")
+        self.parada_confirmada = confirmada
 
     # ---- la prueba
     def correr(self):
@@ -444,6 +483,7 @@ class Prueba:
         self.k = k
         self.sin_ver = 0
         self.vel_cambiada = False
+        self.parada_confirmada = None
         mal = validar_plan(self.plan, k)
         if mal:
             raise SystemExit("el plan no pasa la validación (no se movió nada):\n  " + "\n  ".join(mal[:20]))
@@ -479,23 +519,32 @@ class Prueba:
             self.log(f"aviso: camera_info solo de {list(self.info)} (el análisis puede usar --calib con left/right.yaml)")
         if hasattr(self.io, "otros_publicadores") and self.io.otros_publicadores() > 0 and not a.forzar:
             raise SystemExit("hay otro nodo publicando en /brazo/comando (¿el puente de la app?): pararlo o --forzar")
-        empieza_h = pasos[a.desde]["tipo"] == "cmd"
-        if empieza_h:
-            if self.c[1:] == "11" and self.q[1] > k.CFG["HOMING_Q2_MAX_ARRANQUE"] - 1:
-                raise SystemExit(f"el plan empieza con 'h' y J2 está en {self.q[1]:.1f}°: bajarla antes")
-        else:
-            s0 = inicio[a.desde] if pasos[a.desde]["tipo"] == "mv" else pasos[a.desde]["q"]
+        def chequear_inicio():
+            """El brazo como lo pide el paso --desde (se revisa antes y DESPUÉS del Enter, con un estado nuevo)."""
+            self.estado_nuevo(time.time() - 0.05)
+            if pasos[a.desde]["tipo"] == "cmd" and a.desde == 0:
+                # homing inicial: puede no tener ceros; quieto (o suelto) y con J2 baja si ya tiene cero
+                if any(e in (5, 6) for e in self.e):
+                    raise SystemExit(f"el brazo se está moviendo (e = {self.e}): esperar o mandar 's'")
+                if self.c[1:] == "11" and self.q[1] > k.CFG["HOMING_Q2_MAX_ARRANQUE"] - 1:
+                    raise SystemExit(f"el plan empieza con 'h' y J2 está en {self.q[1]:.1f}°: bajarla antes")
+                return
+            # cualquier otro arranque (también --desde en un paso de homing): quieto en el reposo con ceros
+            s0 = pasos[a.desde]["q"] if pasos[a.desde]["tipo"] == "inicio" else inicio[a.desde]
             if s0 is None or max(abs(x - y) for x, y in zip(s0, reposo)) > 0.5:
-                validos = [n for n in range(len(pasos)) if inicio[n] and pasos[n]["tipo"] == "mv"
+                validos = [n for n in range(len(pasos)) if inicio[n] and pasos[n]["tipo"] in ("mv", "cmd")
                            and max(abs(x - y) for x, y in zip(inicio[n], reposo)) <= 0.5]
                 cerca = min(validos, key=lambda n: abs(n - a.desde)) if validos else None
                 raise SystemExit(f"el paso {a.desde} no arranca desde el reposo: usar uno que sí (el más cercano: {cerca})")
-            self.estado_nuevo(time.time() - 0.05)
-            if self.c != "111" or max(abs(x - y) for x, y in zip(self.q, reposo)) > 3 or any(e in (0, 5, 6) for e in self.e):
-                raise SystemExit(f"el brazo tiene que estar QUIETO en el reposo {reposo} con ceros: {self.estado}")
+            if (self.c != "111" or max(abs(x - y) for x, y in zip(self.q, reposo)) > 3
+                    or not all(e in QUIETA for e in self.e)):
+                raise SystemExit(f"el brazo tiene que estar QUIETO (e 2, 3 o 4) en el reposo {reposo} con ceros: {self.estado}")
+
+        chequear_inicio()
         if not a.si:
             input(f"{len(pasos) - a.desde} pasos (~{self.plan['meta'].get('t_estimado_min', '?')} min). Área libre, seta a "
                   f"mano. Enter para empezar (Ctrl+C para salir) ")
+            chequear_inicio()   # el brazo pudo moverse mientras se esperaba el Enter
         t0 = time.time()
         ok = False
         try:

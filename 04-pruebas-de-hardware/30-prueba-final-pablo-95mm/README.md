@@ -124,6 +124,19 @@ amortiguado con paso limitado (no explota cerca de una singularidad).
 - *RT según ISO con planos normales (6.1)*: no implementada; la métrica se llama RT_arco para no confundir.
 - *10 ciclos por defecto*: se dejó así para la vuelta preliminar; el ISO formal es con `--ciclos 30`.
 
+## Segunda revisión (15/12, sobre el commit 204ffc3)
+
+| Hallazgo | Qué se hizo |
+|---|---|
+| 🔴 El aviso normal del homing ">> Alguna sin cero: bajan juntas..." cortaba la prueba (se buscaba "sin cero" en cualquier línea) | Solo es error el rechazo `J1/J2/J3 sin cero: ...` (al principio de la línea). El simulador ahora manda ese aviso real y el homing pasa |
+| Aborto sin confirmar; rclpy con sus manejadores de señales | Después de los tres `s` se espera un estado nuevo: "Parada CONFIRMADA" solo si ninguna sigue en mv u homing; si no, "NO CONFIRMADA: usar la SETA". `rclpy.init` sin manejadores de señales (Ctrl+C y SIGTERM pasan por el corte del programa) |
+| Se aceptaba `e = 1` (todavía yendo) | Quieta = e 2, 3 o 4 (llegó, firme, frenada); después del homing espera hasta 5 s a que lo estén |
+| El estado inicial se revisaba antes del Enter | Se revisa antes y otra vez después del Enter, con un estado nuevo |
+| `--desde` en un paso de homing no exigía el reposo | Solo el homing inicial (paso 0) puede arrancar sin ceros; cualquier otro `--desde` exige el brazo quieto en el reposo con ceros |
+| Punto previo de la aproximación fuera de la zona plegada (de (130, 44, 98) a (130, 43, 97) pasa por (130, 41, 95)) | `camino_libre()` lo rechaza: con J1 pasada 108, el punto previo también tiene que estar plegado (el freno continuo del firmware cortaría ahí) |
+| Plan sin SHA256 aceptado | Ahora se rechaza: hay que volver a generarlo. El SHA compara el `config.h` local, no el firmware flasheado: flashear siempre desde esta carpeta |
+| Lectura de config.h frágil | Además de leerlo, se revisa que los valores tengan sentido (límites, tablas crecientes, zona plegada); si no, no sigue |
+
 ## Pendiente de medir en el robot
 
 1. Franja real de J2/J3 con la pieza de 95 mm (joystick o `j`), y `FRANJA_ARRIBA` si traba antes de la recta.

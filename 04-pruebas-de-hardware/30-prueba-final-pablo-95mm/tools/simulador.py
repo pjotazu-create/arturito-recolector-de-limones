@@ -74,6 +74,9 @@ class IoSimulado:
                 dur = 1.0 + 0.25 * float(np.max(np.abs(o - self.q)))
             self.mov = (t, self.q.copy(), fin, dur, o)
         elif c[0] == "h":
+            if self.ceros != "111":   # el aviso real del firmware en un homing normal (no es un error)
+                self.pend.append((t + 0.05, ">> Alguna sin cero: bajan juntas despacio hasta sus finales de carrera, "
+                                            "desde donde estén (mano cerca)."))
             self.mov = (t, self.q.copy(), np.array([3.0, 6.0, 3.0]), 1.0, None)
         elif c[0] == "mn":   # como servos.cpp: SERVO_VA y SERVO_LLEGO con el NOMBRE del servo
             self.pend.append((t + 0.05, "SERVO_VA,muneca,1500"))
@@ -106,7 +109,8 @@ class IoSimulado:
                 self.pr.al_resp(texto, t)
         if t - self.t_est >= 0.1:
             self.t_est = t
-            est = 2 if self.mov is None else 1
+            # como estadoTele(): 3 firme, 5 siguiendo (mv), 6 homing
+            est = 3 if self.mov is None else (6 if self.mov[4] is None else 5)
             self.pr.al_estado(f"q={self.q[0]:.2f},{self.q[1]:.2f},{self.q[2]:.2f};e={est},{est},{est};c={self.ceros};fc=000;", t)
         if t - self.t_img >= 0.1:
             self.t_img = t
